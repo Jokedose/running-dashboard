@@ -1,4 +1,5 @@
 import type { DashboardData, InjuryStatus, RunLog, TrainingPlan } from "../types";
+import { computeDynamicBodyTargets } from "./bodyTargets";
 import { isoWeekId, isoWeekStart, shortIsoWeek } from "./calendarDates";
 import { diffDays } from "./context";
 import { todayIso } from "./data";
@@ -29,6 +30,19 @@ export type PlanTrajectoryPoint = {
 };
 
 export type HeatmapStatus = "empty" | "good" | "warn" | "pain" | "future";
+
+export type WeeklyHabits = {
+  isoWeek: string;
+  weekLabel: string;
+  runsDone: number;
+  runsTarget: number;
+  strengthDone: number;
+  strengthTarget: number;
+  latestWeighInDate: string | null;
+  latestWeightKg: number | null;
+  daysSinceWeighIn: number | null;
+  weighInOk: boolean;
+};
 
 export type HeatmapCell = {
   date: string;
@@ -488,4 +502,44 @@ export function buildConsistencyHeatmap(
   }
 
   return matrix;
+}
+
+const DEFAULT_WEEKLY_RUNS_TARGET = 3;
+const DEFAULT_WEEKLY_STRENGTH_TARGET = 2;
+
+/**
+ * สรุป 3 นิสัยหลักประจำสัปดาห์ ISO ปัจจุบัน (จันทร์–อาทิตย์):
+ * วิ่ง (เป้า 3), เวท (เป้า 2), และความสดใหม่ของการชั่งน้ำหนัก (≤ 7 วัน)
+ */
+export function buildWeeklyHabits(
+  data: DashboardData,
+  today: string = todayIso(),
+  targets?: { runs?: number; strength?: number },
+): WeeklyHabits {
+  const currentWeek = isoWeekId(today) ?? isoWeekId(todayIso())!;
+  const runsTarget = targets?.runs ?? DEFAULT_WEEKLY_RUNS_TARGET;
+  const strengthTarget = targets?.strength ?? DEFAULT_WEEKLY_STRENGTH_TARGET;
+
+  const runsDone = data.runs.filter(
+    (run) => Boolean(run.run_date) && run.run_date <= today && isoWeekId(run.run_date) === currentWeek,
+  ).length;
+
+  const strengthDone = data.strengthPlan.filter(
+    (item) => Boolean(item.plan_date) && isoWeekId(item.plan_date) === currentWeek && item.status === "done",
+  ).length;
+
+  const bodyTargets = computeDynamicBodyTargets(data.body, data.profile, today);
+
+  return {
+    isoWeek: currentWeek,
+    weekLabel: shortIsoWeek(currentWeek),
+    runsDone,
+    runsTarget,
+    strengthDone,
+    strengthTarget,
+    latestWeighInDate: bodyTargets.measuredDate,
+    latestWeightKg: bodyTargets.measuredDate != null ? bodyTargets.weightKg : null,
+    daysSinceWeighIn: bodyTargets.daysSinceWeighIn,
+    weighInOk: !bodyTargets.weighInStale,
+  };
 }

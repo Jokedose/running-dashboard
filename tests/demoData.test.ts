@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { buildDemoData } from "../src/data/demoData";
+import { computeDynamicBodyTargets } from "../src/utils/bodyTargets";
 import { buildTrainingContext, diffDays } from "../src/utils/context";
 import { DEFAULT_CRITERIA, DEFAULT_GATE_RULES } from "../src/utils/evaluate";
-import { buildConsistencyHeatmap, buildGateSteps, buildPlanTrajectory } from "../src/utils/planVisuals";
+import { buildConsistencyHeatmap, buildGateSteps, buildPlanTrajectory, buildWeeklyHabits } from "../src/utils/planVisuals";
 import { painLevel } from "../src/utils/session";
 import { shoePainStats } from "../src/utils/shoePain";
 import { strengthAdherenceCheck, strengthWeekBuckets } from "../src/utils/strength";
@@ -59,6 +60,11 @@ describe("buildDemoData", () => {
 
     expect(demo.gear).toHaveLength(3);
     expect(demo.body.length).toBeGreaterThanOrEqual(4);
+    const latestDemoBody = demo.body[demo.body.length - 1];
+    expect(latestDemoBody.measured_date).toBe(TODAY);
+    expect(latestDemoBody.weight_kg).toBe(74.6);
+    expect(latestDemoBody.bmr_kcal).toBe(1601);
+    expect(demo.profile?.weight_kg).toBe(74.6);
     expect(demo.weekly.length).toBeGreaterThanOrEqual(6);
     expect(demo.monthly.length).toBeGreaterThanOrEqual(2);
     expect(demo.intensity).toHaveLength(6);
@@ -152,5 +158,14 @@ describe("buildDemoData", () => {
     });
     expect(summary.badge).toBe("Low-CTL Guardrail");
     expect(summary.tone).toBe("warn");
+
+    const bodyTargets = computeDynamicBodyTargets(demo.body, demo.profile, TODAY);
+    expect(bodyTargets.weightKg).toBe(74.6);
+    expect(bodyTargets.bmrKcal).toBe(1601);
+    expect(bodyTargets.weighInStale).toBe(false);
+
+    const habits = buildWeeklyHabits(demo, TODAY);
+    expect(habits.daysSinceWeighIn).toBe(0);
+    expect(habits.weighInOk).toBe(true);
   });
 });
