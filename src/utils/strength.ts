@@ -66,6 +66,34 @@ export function strengthSummary(plans: StrengthPlan[], today: string): StrengthS
   };
 }
 
+export type StrengthAdherenceCheck = {
+  needsDownsize: boolean;
+  adherencePct: number | null;
+  planned: number;
+  done: number;
+  weeksChecked: number;
+};
+
+/**
+ * ตรวจความสม่ำเสมอช่วง 4 สัปดาห์ล่าสุดที่มีแผนจริง (ไม่นับสัปดาห์ที่ planned = 0)
+ * — ถ้าทำจริงต่ำกว่า 25% ต่อเนื่อง 4 สัปดาห์ แปลว่าโครงแผนใหญ่เกินชีวิตจริง
+ * ควรแนะนำให้ลดขนาดแผน (เช่น micro-strength 10 นาที × 2 วันพ่วงหลังวิ่ง) แทนการขึ้นสีแดงซ้ำ ๆ
+ */
+export function strengthAdherenceCheck(buckets: StrengthWeekBucket[], minWeeks = 4, thresholdPct = 25): StrengthAdherenceCheck {
+  const active = buckets.filter((b) => b.planned > 0).slice(-minWeeks);
+  const planned = active.reduce((sum, b) => sum + b.planned, 0);
+  const done = active.reduce((sum, b) => sum + b.done, 0);
+  const adherencePct = planned > 0 ? Math.round((done / planned) * 100) : null;
+  const needsDownsize = active.length >= minWeeks && adherencePct != null && adherencePct < thresholdPct;
+  return {
+    needsDownsize,
+    adherencePct,
+    planned,
+    done,
+    weeksChecked: active.length,
+  };
+}
+
 /**
  * นับถอยหลังจากสัปดาห์ปัจจุบัน: สัปดาห์ที่ทำครบ (done ≥ planned) ต่อกันได้กี่สัปดาห์
  * — สัปดาห์ปัจจุบันที่ยังทำไม่ครบไม่ตัด streak เพราะมันยังไม่จบ ส่วนสัปดาห์ที่

@@ -18,7 +18,7 @@ import {
 import type { DashboardData } from "../types";
 import { todayIso } from "../utils/calendarDates";
 import { buildTrainingContext } from "../utils/context";
-import { strengthSummary, strengthWeekBuckets } from "../utils/strength";
+import { strengthAdherenceCheck, strengthSummary, strengthWeekBuckets } from "../utils/strength";
 import { strengthPanelSummary } from "../utils/summary";
 
 const GROUPS: MoveGroup[] = ["core", "push", "pull", "posterior", "progression"];
@@ -59,6 +59,7 @@ export function Strength({ data }: { data: DashboardData }) {
   const today = todayIso();
   const summary = strengthSummary(data.strengthPlan, today);
   const weekBars = strengthWeekBuckets(data.strengthPlan, today, 8);
+  const adherence = strengthAdherenceCheck(weekBars);
   const weekRatio = summary.weekPlanned > 0 ? summary.weekDone / summary.weekPlanned : null;
   // แถวแผนเก็บชื่อชุดไว้ในคอลัมน์หมายเหตุ ("Session D — ...") จึงอ่านตัวอักษรจากตรงนั้น
   const nextSessionId = sessionIdFromText(summary.nextSession?.notes, summary.nextSession?.session_type);
@@ -78,6 +79,19 @@ export function Strength({ data }: { data: DashboardData }) {
       {data.strengthPlan.length > 0 && (
         <>
           <PageSummary summary={pageSummary} />
+          {!isTaper && adherence.needsDownsize && (
+            <Panel title="💡 แนะนำลดขนาดแผน (Adherence Reality Check)" className="warn">
+              <p style={{ margin: 0, lineHeight: 1.7 }}>
+                ช่วง {adherence.weeksChecked} สัปดาห์ล่าสุดที่มีแผน ทำจริงได้{" "}
+                <strong>
+                  {adherence.done}/{adherence.planned} เซสชัน ({adherence.adherencePct}%)
+                </strong>{" "}
+                — เมื่อความสม่ำเสมอต่ำกว่า 25% ต่อเนื่อง แปลว่าแผนแยกวันอาจมี friction สูงเกินชีวิตจริง
+                ลองลดเป็น <strong>Micro-strength bodyweight 10 นาที × 2 วัน พ่วงหลังวิ่ง</strong>{" "}
+                (เช่น bodyweight calf/tibialis raise, glute bridge, clamshell) แล้วจดต่อท้าย run log จะทำได้จริงมากกว่า
+              </p>
+            </Panel>
+          )}
           <div className="metric-grid">
             <MetricCard
               label="สัปดาห์นี้ทำแล้ว"

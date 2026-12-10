@@ -5,6 +5,7 @@ import { Panel } from "../components/Panel";
 import type { DashboardData, InjuryStatus } from "../types";
 import { shortDate } from "../utils/format";
 import { painLevel, type PainLevel } from "../utils/session";
+import { shoePainStats } from "../utils/shoePain";
 import { injurySummary } from "../utils/summary";
 
 type Tone = "good" | "warn" | "hot" | "neutral";
@@ -133,6 +134,7 @@ export function Injury({ data }: { data: DashboardData }) {
 
   // source of truth: injury_status (open ก่อน). run_logs = supporting detail ด้านล่าง
   const openInjuries = data.injuries.filter((i) => i.is_open);
+  const shoeStats = shoePainStats(data.runs);
 
   const summary = injurySummary({
     openTitles: openInjuries.map((injury) => injury.title ?? injury.injury_slug),
@@ -240,6 +242,38 @@ export function Injury({ data }: { data: DashboardData }) {
                 </div>
               ))}
             </div>
+          )}
+        </Panel>
+
+        <Panel
+          title="รองเท้า × อาการเจ็บ / Cadence"
+          subtitle="เทียบประวัติอาการและฟอร์มแยกรายคู่ — ใช้ช่วยวางแผน shoe rotation"
+          className="span-12"
+        >
+          {shoeStats.length === 0 ? (
+            <p className="chart-note">ยังไม่มีข้อมูลรองเท้าใน run logs</p>
+          ) : (
+            <>
+              <div className="signal-list">
+                {shoeStats.map((s) => (
+                  <div key={s.shoeSlug}>
+                    <Activity size={16} />
+                    <span>
+                      <strong>{s.shoeSlug}</strong> · {s.totalRuns} ครั้ง
+                      {s.avgDurationMin != null ? ` · เฉลี่ย ${s.avgDurationMin} นาที` : ""}
+                      {s.avgCadenceSpm != null ? ` · cadence ${s.avgCadenceSpm} spm` : ""}
+                      {s.avgGctMs != null ? ` · GCT ${s.avgGctMs} ms` : ""}
+                    </span>
+                    <strong className={s.painRuns === 0 ? "good" : s.painRatePct >= 30 ? "hot" : "warn"}>
+                      เจ็บ {s.painRuns}/{s.totalRuns} ({s.painRatePct}%)
+                    </strong>
+                  </div>
+                ))}
+              </div>
+              <p className="chart-note">
+                อ่านคู่กับเวลาวิ่งเฉลี่ยเสมอ — คู่ที่ใช้เฉพาะวันสั้น (≤45 นาที) อาจมีอัตราเจ็บต่ำกว่าคู่ที่รับงานวันยาว (&gt;60 นาที) ไม่ใช่หลักฐานว่ารองเท้ากันเจ็บได้ 100%
+              </p>
+            </>
           )}
         </Panel>
 

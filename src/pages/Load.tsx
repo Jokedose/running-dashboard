@@ -19,7 +19,7 @@ import { pipelineMajors, todayIso, unversionedCount } from "../utils/data";
 import { loadRatioBands, type LoadRatioBands } from "../utils/evaluate";
 import { km, shortDate } from "../utils/format";
 import { painLevel } from "../utils/session";
-import { loadSummary } from "../utils/summary";
+import { LOW_CTL_THRESHOLD, loadSummary } from "../utils/summary";
 
 // Fallback only, for a dashboard pointed at a database that has not been synced
 // since training_load_daily was added. Distance is a poor stand-in for load —
@@ -130,7 +130,8 @@ export function Load({ data }: { data: DashboardData }) {
   // ใช้ค่า ACWR ตรงๆ แทน zone.tone เพราะ tone "warn" ใช้ร่วมกันทั้งฝั่งโหลดสูงและ
   // detraining (ต่ำเกิน) — แบนเนอร์นี้ข้อความบอกให้ "ลดโหลด" ซึ่งใช้ไม่ได้กับเคส detraining
   const openInjuries = data.injuries.filter((inj) => inj.is_open);
-  const acwrElevated = hasEnoughHistory && currentAcwr != null && currentAcwr > bands.cautionOver;
+  const lowCtlArtifact = usingTrimp && latestLoad?.ctl != null && latestLoad.ctl < LOW_CTL_THRESHOLD;
+  const acwrElevated = hasEnoughHistory && !lowCtlArtifact && currentAcwr != null && currentAcwr > bands.cautionOver;
   const showRiskBanner = acwrElevated && openInjuries.length > 0;
 
   // A chart is the one place a definition change does real damage: two meanings
@@ -144,6 +145,7 @@ export function Load({ data }: { data: DashboardData }) {
     zoneLabel: zone.label,
     zoneTone: zone.tone,
     tsb: latestLoad?.tsb ?? null,
+    ctl: latestLoad?.ctl ?? null,
     openInjuries: openInjuries.length,
     hasEnoughHistory,
     usingTrimp,
@@ -160,6 +162,27 @@ export function Load({ data }: { data: DashboardData }) {
             {" "}— การขึ้น major หมายถึง <strong>metric เดิมเปลี่ยนความหมาย</strong> เช่นระยะ main
             เลิกรวม warm-up หรือ pace เปลี่ยนนิยาม ค่าจากคนละเวอร์ชันจึงไม่ควรอ่านเป็นเทรนด์เดียวกัน
             {" "}รัน <code>scripts/recompute_run_logs.py</code> แล้ว sync ใหม่เพื่อให้ทุกแถวใช้นิยามเดียวกัน
+          </p>
+        </Panel>
+      )}
+
+      {lowCtlArtifact && (
+        <Panel title="ℹ️ Low-CTL Guardrail — ACWR ช่วงกลับวิ่งยังอ่านตรง ๆ ไม่ได้" className="warn">
+          <p style={{ margin: 0, lineHeight: 1.7 }}>
+            CTL ตอนนี้อยู่ที่ <strong>{latestLoad?.ctl?.toFixed(1)}</strong> (ต่ำกว่า {LOW_CTL_THRESHOLD}) — หลังพักยาว
+            ตัวหารของ ACWR จะเล็กมากจนวิ่งเบา 30 นาทีก็ทำให้ค่าดีดเกิน 1.5 ได้
+            {openInjuries.length > 0 && (
+              <>
+                {" "}และยังมีอาการเปิดอยู่{" "}
+                {openInjuries.map((inj, i) => (
+                  <span key={inj.injury_slug}>
+                    {i > 0 ? ", " : ""}
+                    <strong>{inj.title ?? inj.injury_slug}</strong> ({inj.status})
+                  </span>
+                ))}
+              </>
+            )}
+            {" "}— ช่วงนี้ให้คุมโหลดด้วย <strong>นาทีวิ่งรายสัปดาห์ (+5–10 นาที/ขั้น)</strong> และเช็คอาการเช้าวันถัดไปแทน
           </p>
         </Panel>
       )}

@@ -4,7 +4,7 @@ import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
 import { BrandLogo } from "./BrandLogo";
 import { supabase, supabaseConfigured } from "../supabase";
 
-export function Login() {
+export function Login({ onDemoLogin }: { onDemoLogin?: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -27,17 +27,22 @@ export function Login() {
   return (
     <main className="login-shell">
       <Stack component="section" className="login-panel">
-        <BrandLogo />
-        <Typography component="h1" variant="h3">
-          แดชบอร์ดวิ่ง
-        </Typography>
-        <Typography>
+        <div className="login-brand">
+          <BrandLogo compact />
+          <div className="login-brand-copy">
+            <span className="login-eyebrow">10K Training Dashboard</span>
+            <Typography component="h1" variant="h4">
+              แดชบอร์ดวิ่ง
+            </Typography>
+          </div>
+        </div>
+        <Typography variant="body2" color="text.secondary">
           เข้าสู่ระบบด้วยอีเมล/รหัสผ่านของผู้ใช้ Supabase ที่ถูกเพิ่มไว้แล้วเท่านั้น
         </Typography>
         {!supabaseConfigured ? (
           <Alert severity="warning">ยังไม่ได้ตั้งค่า VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY</Alert>
         ) : (
-          <Stack component="form" onSubmit={loginWithPassword} spacing={1.25}>
+          <Stack component="form" onSubmit={loginWithPassword} spacing={1.75}>
             <TextField
               type="email"
               id="login-email"
@@ -60,12 +65,33 @@ export function Login() {
               required
               fullWidth
             />
-            <Button disabled={busy} type="submit" variant="contained" color="secondary">
+            <Button
+              disabled={busy}
+              type="submit"
+              variant="contained"
+              color="secondary"
+              size="large"
+              fullWidth
+              sx={{ minHeight: 46, mt: 0.5 }}
+            >
               {busy ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}
             </Button>
           </Stack>
         )}
         {message && <Alert severity="error">{message}</Alert>}
+        {onDemoLogin && (
+          <Button
+            type="button"
+            variant="outlined"
+            color="primary"
+            size="large"
+            fullWidth
+            onClick={onDemoLogin}
+            sx={{ minHeight: 44 }}
+          >
+            เข้าดูโหมดตัวอย่าง (Demo Mode)
+          </Button>
+        )}
       </Stack>
     </main>
   );

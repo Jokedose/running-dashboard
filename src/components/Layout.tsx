@@ -1,31 +1,30 @@
 import type { Session } from "@supabase/supabase-js";
 import { Box, Button, Typography } from "@mui/material";
-import { CalendarRange, Ellipsis, Gauge, Home, LogOut, Trophy } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { BrandLogo } from "./BrandLogo";
-import type { NavItem } from "../types";
+import type { NavItem, PrimaryRoute } from "../types";
 
 export function Layout({
   session,
   route,
   navItems,
   onLogout,
+  demoMode = false,
   children,
 }: {
-  session: Session;
-  route: string;
+  session: Session | null;
+  route: PrimaryRoute;
   navItems: NavItem[];
   onLogout: () => void;
+  demoMode?: boolean;
   children: ReactNode;
 }) {
-  const title = navItems.find((item) => item.key === route)?.label ?? "Dashboard";
-  const [panel, setPanel] = useState<"more" | "profile" | null>(null);
-  const email = session.user.email ?? "ผู้ใช้ Supabase";
-  const profileInitial = email.trim().slice(0, 1).toUpperCase();
-  const tabbarKeys = ["zone2", "race", "home", "calendar"];
-  const moreItems = navItems.filter((item) => !tabbarKeys.includes(item.key));
-  const isMoreActive = !tabbarKeys.includes(route);
-  const closePanel = () => setPanel(null);
+  const title = navItems.find((item) => item.key === route)?.label ?? "Today";
+  const [profileOpen, setProfileOpen] = useState(false);
+  const email = demoMode ? "โหมดตัวอย่าง (Demo)" : session?.user.email ?? "ผู้ใช้ Supabase";
+  const profileInitial = demoMode ? "D" : email.trim().slice(0, 1).toUpperCase();
+  const closeProfile = () => setProfileOpen(false);
 
   return (
     <Box className="app-shell">
@@ -59,77 +58,54 @@ export function Layout({
               {title}
             </Typography>
           </Box>
-          <button className="profile-trigger" onClick={() => setPanel(panel === "profile" ? null : "profile")} type="button" aria-label="เปิดโปรไฟล์">
+          <button
+            className="profile-trigger"
+            onClick={() => setProfileOpen((open) => !open)}
+            type="button"
+            aria-label="เปิดโปรไฟล์"
+            aria-expanded={profileOpen}
+          >
             <span className="profile-avatar" aria-hidden="true">{profileInitial}</span>
             <span className="profile-label">{email}</span>
           </button>
         </Box>
+        {demoMode && (
+          <div className="demo-banner" role="status" aria-label="โหมดตัวอย่าง">
+            <span className="demo-banner-pill">
+              <span className="demo-banner-dot" aria-hidden="true" />
+              โหมดตัวอย่าง (Demo Data)
+            </span>
+            <button className="demo-exit-btn" onClick={onLogout} type="button">
+              ออก
+            </button>
+          </div>
+        )}
         {children}
       </Box>
 
       <Box className="mobile-tabbar" component="nav" aria-label="เมนูหลักมือถือ">
-        <div className="tab-group left">
-          <a className={route === "zone2" ? "active" : ""} href="#/zone2" onClick={closePanel}>
-            <Gauge size={20} />
-            <span>Zone 2</span>
-          </a>
-          <a className={route === "race" ? "active" : ""} href="#/race" onClick={closePanel}>
-            <Trophy size={20} />
-            <span>Race</span>
-          </a>
-        </div>
-        <a className={route === "home" ? "active primary" : "primary"} href="#/home" onClick={closePanel}>
-          <Home size={24} />
-          <span>Home</span>
-        </a>
-        <div className="tab-group right">
-          <a className={route === "calendar" ? "active" : ""} href="#/calendar" onClick={closePanel}>
-            <CalendarRange size={20} />
-            <span>Calendar</span>
-          </a>
-          <button className={isMoreActive || panel === "more" ? "active" : ""} onClick={() => setPanel(panel === "more" ? null : "more")} type="button">
-            <Ellipsis size={22} />
-            <span>More</span>
-          </button>
-        </div>
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <a className={route === item.key ? "active" : ""} href={`#/${item.key}`} key={item.key} onClick={closeProfile}>
+              <Icon size={20} />
+              <span>{item.label}</span>
+            </a>
+          );
+        })}
       </Box>
 
-      {panel && <button className="mobile-sheet-backdrop" aria-label="ปิดเมนู" onClick={closePanel} type="button" />}
+      {profileOpen && <button className="mobile-sheet-backdrop" aria-label="ปิดเมนู" onClick={closeProfile} type="button" />}
 
-      {panel === "more" && (
-        <Box className="mobile-sheet" role="dialog" aria-label="หน้าเพิ่มเติม">
-          <div className="sheet-head">
-            <div>
-              <span>เมนูเพิ่มเติม</span>
-              <strong>เลือกหน้าที่ต้องการดู</strong>
-            </div>
-            <button className="sheet-icon-button" onClick={() => setPanel("profile")} type="button" aria-label="เปิดโปรไฟล์">
-              <span className="profile-avatar small" aria-hidden="true">{profileInitial}</span>
-            </button>
-          </div>
-          <div className="sheet-grid">
-            {moreItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <a className={route === item.key ? "active" : ""} href={`#/${item.key}`} key={item.key} onClick={closePanel}>
-                  <Icon size={18} />
-                  <span>{item.label}</span>
-                </a>
-              );
-            })}
-          </div>
-        </Box>
-      )}
-
-      {panel === "profile" && (
+      {profileOpen && (
         <Box className="mobile-sheet profile-sheet" role="dialog" aria-label="โปรไฟล์">
           <div className="sheet-head">
             <div>
               <span>โปรไฟล์</span>
               <strong>ข้อมูลผู้ใช้</strong>
             </div>
-            <button className="sheet-icon-button" onClick={() => setPanel("more")} type="button" aria-label="เปิดเมนูเพิ่มเติม">
-              <Ellipsis size={18} />
+            <button className="sheet-icon-button" onClick={closeProfile} type="button" aria-label="ปิดโปรไฟล์">
+              <X size={18} />
             </button>
           </div>
           <div className="profile-card">

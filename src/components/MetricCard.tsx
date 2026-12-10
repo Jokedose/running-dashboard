@@ -28,29 +28,31 @@ export function MetricCard({
   return (
     <Card className={`metric-card metric-card--interactive ${tone}`} variant="outlined">
       <div className="metric-top">
-        <Typography component="span" variant="body2">
+        <Typography component="span" variant="body2" className="metric-label">
           {label}
         </Typography>
         {Icon && (
-          <span className={`metric-icon-chip ${tone}`}>
+          <span className={`metric-icon-chip ${tone}`} aria-hidden="true">
             <Icon size={17} />
           </span>
         )}
       </div>
-      <Stack spacing={0.5}>
+      <Stack spacing={0.75}>
         <Typography component="strong" className="metric-value">
           {value}
         </Typography>
-        <div className="metric-bottom">
-          {trend && (
-            <span className={`metric-trend ${trendTone}`}>{trend}</span>
-          )}
-          {detail && (
-            <Typography component="small" variant="caption">
-              {detail}
-            </Typography>
-          )}
-        </div>
+        {(trend || detail) && (
+          <div className="metric-bottom">
+            {trend && (
+              <span className={`metric-trend ${trendTone}`}>{trend}</span>
+            )}
+            {detail && (
+              <Typography component="small" variant="caption">
+                {detail}
+              </Typography>
+            )}
+          </div>
+        )}
       </Stack>
     </Card>
   );

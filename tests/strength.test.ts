@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { strengthSummary, strengthWeekBuckets } from "../src/utils/strength";
+import { strengthAdherenceCheck, strengthSummary, strengthWeekBuckets } from "../src/utils/strength";
 import type { StrengthPlan } from "../src/types";
 
 const plan = (plan_date: string, status: StrengthPlan["status"], session_type = "kb-full"): StrengthPlan =>
@@ -96,5 +96,41 @@ describe("streak สัปดาห์ที่ทำครบ", () => {
 
   test("ไม่มีแผนเลย streak = 0", () => {
     expect(strengthSummary([], TODAY).streakWeeks).toBe(0);
+  });
+});
+
+describe("strengthAdherenceCheck", () => {
+  test("ความสม่ำเสมอต่ำกว่า 25% ต่อเนื่อง 4 สัปดาห์ที่มีแผน -> แนะนำลดขนาดแผน", () => {
+    const buckets = [
+      { isoWeek: "2026-W47", label: "W47", planned: 3, done: 0, skipped: 3 },
+      { isoWeek: "2026-W48", label: "W48", planned: 3, done: 0, skipped: 3 },
+      { isoWeek: "2026-W49", label: "W49", planned: 3, done: 1, skipped: 2 },
+      { isoWeek: "2026-W50", label: "W50", planned: 3, done: 0, skipped: 3 },
+    ];
+    const check = strengthAdherenceCheck(buckets);
+    expect(check.needsDownsize).toBe(true);
+    expect(check.adherencePct).toBe(8);
+    expect(check.weeksChecked).toBe(4);
+  });
+
+  test("สัปดาห์ที่มีแผนยังไม่ครบ 4 สัปดาห์ ยังไม่ด่วนสรุปให้ลดแผน", () => {
+    const buckets = [
+      { isoWeek: "2026-W48", label: "W48", planned: 0, done: 0, skipped: 0 },
+      { isoWeek: "2026-W49", label: "W49", planned: 3, done: 0, skipped: 3 },
+      { isoWeek: "2026-W50", label: "W50", planned: 3, done: 0, skipped: 3 },
+    ];
+    const check = strengthAdherenceCheck(buckets);
+    expect(check.needsDownsize).toBe(false);
+    expect(check.weeksChecked).toBe(2);
+  });
+
+  test("ทำได้ ≥ 25% ไม่ต้องขึ้นคำแนะนำลดขนาดแผน", () => {
+    const buckets = [
+      { isoWeek: "2026-W47", label: "W47", planned: 3, done: 1, skipped: 2 },
+      { isoWeek: "2026-W48", label: "W48", planned: 3, done: 1, skipped: 2 },
+      { isoWeek: "2026-W49", label: "W49", planned: 3, done: 1, skipped: 2 },
+      { isoWeek: "2026-W50", label: "W50", planned: 3, done: 1, skipped: 2 },
+    ];
+    expect(strengthAdherenceCheck(buckets).needsDownsize).toBe(false);
   });
 });

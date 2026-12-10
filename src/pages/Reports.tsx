@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, AlertTriangle, CalendarDays, CalendarRange, CheckCircle2, Clock3, Mountain, X } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ChartGradientDefs, ChartTooltip, chartAxis, chartColors, chartGrid, chartMargin } from "../components/ChartKit";
@@ -500,11 +500,20 @@ const MODE_TABS: { key: ReportMode; label: string }[] = [
   { key: "energy", label: "พลังงาน" },
 ];
 
+const ENERGY_HASH_RE = /^#\/?(?:analytics\/)?energy\/?$/i;
+
 export function Reports({ data }: { data: DashboardData }) {
   // ลิงก์เก่า #/energy เคยเป็นหน้าเดี่ยว — คนที่กดมาคาดหวังเห็นพลังงาน ไม่ใช่รายสัปดาห์
   const [mode, setMode] = useState<ReportMode>(() =>
-    window.location.hash.replace("#/", "") === "energy" ? "energy" : "week",
+    ENERGY_HASH_RE.test(window.location.hash) ? "energy" : "week",
   );
+  useEffect(() => {
+    const onHash = () => {
+      if (ENERGY_HASH_RE.test(window.location.hash)) setMode("energy");
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   return (
     <section className="page-stack">
       <div className="cal-view-toggle" role="tablist" aria-label="สลับมุมมองรายงาน">
