@@ -9,7 +9,6 @@ import { PageSummary } from "../components/PageSummary";
 import { Panel } from "../components/Panel";
 import { PhaseStrip } from "../components/PhaseStrip";
 import { PlanTrajectoryChart } from "../components/PlanTrajectoryChart";
-import { SuanRotFaiPm25Widget } from "../components/SuanRotFaiPm25Widget";
 import { TodayQuickCard } from "../components/TodayQuickCard";
 import { WeeklyHabitStrip } from "../components/WeeklyHabitStrip";
 import type { DashboardData, RunLog, TrainingPhase, TrainingPlan } from "../types";
@@ -439,8 +438,6 @@ export function Home({ data }: { data: DashboardData }) {
 
   return (
     <section className="page-stack home-dashboard">
-      {/* ── Suan Rot Fai PM2.5 compact top bar ── */}
-      <SuanRotFaiPm25Widget today={today} />
 
       {/* ── PWA Quick View Card for Today ── */}
       <TodayQuickCard
