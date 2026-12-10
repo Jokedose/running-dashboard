@@ -3,6 +3,7 @@ import { Box, Button, Typography } from "@mui/material";
 import { LogOut, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { BrandLogo } from "./BrandLogo";
+import { SuanRotFaiPm25Widget } from "./SuanRotFaiPm25Widget";
 import type { NavItem, PrimaryRoute } from "../types";
 
 export function Layout({
@@ -58,16 +59,19 @@ export function Layout({
               {title}
             </Typography>
           </Box>
-          <button
-            className="profile-trigger"
-            onClick={() => setProfileOpen((open) => !open)}
-            type="button"
-            aria-label="เปิดโปรไฟล์"
-            aria-expanded={profileOpen}
-          >
-            <span className="profile-avatar" aria-hidden="true">{profileInitial}</span>
-            <span className="profile-label">{email}</span>
-          </button>
+          <div className="header-actions">
+            <SuanRotFaiPm25Widget />
+            <button
+              className="profile-trigger"
+              onClick={() => setProfileOpen((open) => !open)}
+              type="button"
+              aria-label="เปิดโปรไฟล์"
+              aria-expanded={profileOpen}
+            >
+              <span className="profile-avatar" aria-hidden="true">{profileInitial}</span>
+              <span className="profile-label">{email}</span>
+            </button>
+          </div>
         </Box>
         {demoMode && (
           <div className="demo-banner" role="status" aria-label="โหมดตัวอย่าง">

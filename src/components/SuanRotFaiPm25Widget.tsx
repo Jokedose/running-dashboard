@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Wind } from "lucide-react";
-import { Panel } from "./Panel";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown, RefreshCw, Wind } from "lucide-react";
 import {
   SUAN_ROT_FAI_COORDS,
   SUAN_ROT_FAI_PM25_URL,
@@ -8,6 +7,7 @@ import {
   summarizeDailyPm25,
   type DailyPm25Summary,
 } from "../utils/airQuality";
+import { todayIso } from "../utils/data";
 import { shortDate } from "../utils/format";
 
 type AirQualityPayload = {
@@ -36,12 +36,14 @@ async function fetchSuanRotFaiPm25(): Promise<AirQualityPayload> {
   };
 }
 
-export function SuanRotFaiPm25Widget({ today }: { today: string }) {
+export function SuanRotFaiPm25Widget({ today = todayIso() }: { today?: string }) {
   const [payload, setPayload] = useState<AirQualityPayload | null>(() =>
     cachedPayload && Date.now() - cachedPayload.fetchedAt < CACHE_TTL_MS ? cachedPayload.data : null,
   );
   const [loading, setLoading] = useState(!payload);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async (force = false) => {
     if (!force && cachedPayload && Date.now() - cachedPayload.fetchedAt < CACHE_TTL_MS) {
@@ -57,7 +59,7 @@ export function SuanRotFaiPm25Widget({ today }: { today: string }) {
       cachedPayload = { fetchedAt: Date.now(), data };
       setPayload(data);
     } catch {
-      setError("ดึงค่า PM2.5 ไม่สำเร็จ (เช็กอินเทอร์เน็ตแล้วลองรีเฟรช)");
+      setError("โหลดค่าฝุ่นไม่ได้");
     } finally {
       setLoading(false);
     }
@@ -67,81 +69,121 @@ export function SuanRotFaiPm25Widget({ today }: { today: string }) {
     void load(false);
   }, [load]);
 
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   const currentAssessment = assessPm25(payload?.currentPm25);
+  const level = payload ? currentAssessment.level : "moderate";
+  const pillValue = payload?.currentPm25 != null ? `${Math.round(payload.currentPm25)}` : "-";
 
   return (
-    <Panel
-      title={`🌫️ PM2.5 ${SUAN_ROT_FAI_COORDS.name}`}
-      subtitle="ค่าฝุ่นปัจจุบันและรายวัน (ช่วงเช้า 05–08 น. vs เย็น 17–20 น.) · เกณฑ์ไทย ≤ 37.5 µg/m³"
-      className="span-12"
-      action={
-        <button
-          type="button"
-          className="pm25-refresh-btn"
-          onClick={() => void load(true)}
-          disabled={loading}
-          aria-label="รีเฟรชค่า PM2.5"
-        >
-          <RefreshCw size={14} className={loading ? "pm25-spin" : undefined} />
-          <span>{payload?.updatedAt ? `อัปเดต ${payload.updatedAt}` : "รีเฟรช"}</span>
-        </button>
-      }
-    >
-      {loading && !payload ? (
-        <p className="chart-note">กำลังดึงค่า PM2.5 แถวสวนรถไฟ...</p>
-      ) : error && !payload ? (
-        <p className="chart-note">{error}</p>
-      ) : payload ? (
-        <div className="pm25-stack">
-          <div className={`pm25-now pm25-now--${currentAssessment.tone}`}>
-            <div className="pm25-now-left">
-              <Wind size={18} />
+    <div className="pm25-header-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className={`pm25-header-pill pm25-badge--${level}`}
+        onClick={() => {
+          if (error && !payload) {
+            void load(true);
+          } else {
+            setOpen((prev) => !prev);
+          }
+        }}
+        aria-expanded={open}
+        aria-label={`PM2.5 ${SUAN_ROT_FAI_COORDS.name}: ${pillValue} µg/m³ ${currentAssessment.label}`}
+        title={`${SUAN_ROT_FAI_COORDS.name} · ${currentAssessment.label} (คลิกดูรายวัน 5 วัน)`}
+      >
+        <span className={`pm25-dot pm25-dot--${level}`} aria-hidden="true" />
+        <span className="pm25-place-text">สวนรถไฟ</span>
+        {loading && !payload ? (
+          <span className="pm25-pill-status">PM2.5 ...</span>
+        ) : error && !payload ? (
+          <span className="pm25-pill-status">PM2.5 รีเฟรช</span>
+        ) : (
+          <>
+            <strong className="pm25-pill-val">{pillValue}</strong>
+            <span className="pm25-pill-verdict">{currentAssessment.shortLabel}</span>
+            <ChevronDown size={13} className={`pm25-chev${open ? " is-open" : ""}`} aria-hidden="true" />
+          </>
+        )}
+      </button>
+
+      {open && payload && (
+        <div className="pm25-popover" role="dialog" aria-label={`พยากรณ์ PM2.5 ${SUAN_ROT_FAI_COORDS.name}`}>
+          <div className="pm25-pop-head">
+            <div className="pm25-pop-title">
+              <Wind size={15} />
               <div>
-                <div className="pm25-now-title">
-                  ตอนนี้{" "}
-                  <strong>
-                    {payload.currentPm25 != null ? `${payload.currentPm25.toFixed(1)} µg/m³` : "-"}
-                  </strong>
-                  {payload.currentAqi != null && <span className="pm25-aqi">US AQI {payload.currentAqi}</span>}
-                </div>
-                <div className="pm25-now-advice">{currentAssessment.advice}</div>
+                <strong>{SUAN_ROT_FAI_COORDS.name}</strong>
+                <span>
+                  ตอนนี้ {payload.currentPm25 != null ? `${payload.currentPm25.toFixed(1)} µg/m³` : "-"}
+                  {payload.currentAqi != null ? ` · AQI ${payload.currentAqi}` : ""}
+                </span>
               </div>
             </div>
-            <span className={`visual-pill visual-pill--${currentAssessment.tone}`}>{currentAssessment.label}</span>
+            <button
+              type="button"
+              className="pm25-refresh-btn"
+              onClick={() => void load(true)}
+              disabled={loading}
+              aria-label="รีเฟรชค่า PM2.5"
+              title={payload.updatedAt ? `อัปเดต ${payload.updatedAt}` : "รีเฟรช"}
+            >
+              <RefreshCw size={13} className={loading ? "pm25-spin" : undefined} />
+            </button>
           </div>
 
-          <div className="pm25-days-grid">
+          <div className={`pm25-pop-verdict pm25-badge--${level}`}>
+            <span className={`pm25-dot pm25-dot--${level}`} aria-hidden="true" />
+            <div>
+              <strong>{currentAssessment.label}</strong>
+              <small>{currentAssessment.advice}</small>
+            </div>
+          </div>
+
+          <div className="pm25-pop-days">
             {payload.days.map((day) => {
               const isToday = day.date === today;
               return (
-                <div key={day.date} className={`pm25-day-card pm25-day-card--${day.assessment.tone}${isToday ? " is-today" : ""}`}>
-                  <div className="pm25-day-head">
+                <div key={day.date} className={`pm25-pop-row${isToday ? " is-today" : ""}`}>
+                  <div className="pm25-pop-day">
                     <strong>{isToday ? "วันนี้" : `${day.weekdayLabel} ${shortDate(day.date)}`}</strong>
-                    <span className={`pm25-day-badge pm25-day-badge--${day.assessment.tone}`}>
-                      {day.assessment.shortLabel}
-                    </span>
+                    <small>{day.bestWindow}</small>
                   </div>
-                  <div className="pm25-day-windows">
-                    <div>
-                      <span>เช้า</span>
-                      <strong>{day.morningAvg != null ? day.morningAvg.toFixed(0) : "-"}</strong>
-                    </div>
-                    <div>
-                      <span>เย็น</span>
-                      <strong>{day.eveningAvg != null ? day.eveningAvg.toFixed(0) : "-"}</strong>
-                    </div>
-                    <div>
-                      <span>สูงสุด</span>
-                      <strong>{day.dayMax != null ? day.dayMax.toFixed(0) : "-"}</strong>
-                    </div>
+                  <div className="pm25-pop-nums">
+                    <span>เช้า {day.morningAvg != null ? Math.round(day.morningAvg) : "-"}</span>
+                    <span>เย็น {day.eveningAvg != null ? Math.round(day.eveningAvg) : "-"}</span>
                   </div>
-                  <div className="pm25-day-foot">{day.bestWindow}</div>
+                  <span className={`pm25-mini-pill pm25-badge--${day.assessment.level}`}>
+                    <span className={`pm25-dot pm25-dot--${day.assessment.level}`} aria-hidden="true" />
+                    <strong>{day.bestPm25 != null ? Math.round(day.bestPm25) : "-"}</strong>
+                    <span>{day.assessment.shortLabel}</span>
+                  </span>
                 </div>
               );
             })}
           </div>
+
+          <div className="pm25-pop-legend">
+            <span><i className="pm25-dot pm25-dot--safe" /> &lt;25 ปลอดภัย</span>
+            <span><i className="pm25-dot pm25-dot--moderate" /> 25–37 เบา</span>
+            <span><i className="pm25-dot pm25-dot--caution" /> 38–50 ลด</span>
+            <span><i className="pm25-dot pm25-dot--high" /> &gt;50 งด</span>
+          </div>
         </div>
-      ) : null}
-    </Panel>
+      )}
+    </div>
   );
 }

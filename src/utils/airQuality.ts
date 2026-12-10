@@ -16,8 +16,10 @@ export const SUAN_ROT_FAI_PM25_URL =
   `&current=pm2_5,us_aqi&hourly=pm2_5&timezone=Asia%2FBangkok&forecast_days=5`;
 
 export type Pm25Tone = "good" | "warn" | "hot";
+export type Pm25Level = "safe" | "moderate" | "caution" | "high";
 
 export type Pm25Assessment = {
+  level: Pm25Level;
   tone: Pm25Tone;
   label: string;
   shortLabel: string;
@@ -28,6 +30,7 @@ export type Pm25Assessment = {
 export function assessPm25(pm25: number | null | undefined): Pm25Assessment {
   if (pm25 == null || !Number.isFinite(pm25)) {
     return {
+      level: "moderate",
       tone: "warn",
       label: "ไม่มีข้อมูล",
       shortLabel: "-",
@@ -35,38 +38,42 @@ export function assessPm25(pm25: number | null | undefined): Pm25Assessment {
       canRunOutdoor: true,
     };
   }
-  if (pm25 <= 25) {
+  if (pm25 < 25) {
     return {
+      level: "safe",
       tone: "good",
-      label: "อากาศดี — เหมาะวิ่ง",
-      shortLabel: "วิ่งได้",
-      advice: "วิ่งกลางแจ้งได้ตามแผนเต็มที่",
+      label: "ไปวิ่งได้ปลอดภัย",
+      shortLabel: "ปลอดภัย",
+      advice: "น้อยกว่า 25 µg/m³ — วิ่งกลางแจ้งได้ตามแผนเต็มที่",
       canRunOutdoor: true,
     };
   }
   if (pm25 <= 37.5) {
     return {
+      level: "moderate",
       tone: "warn",
       label: "ปานกลาง — วิ่งเบาได้",
       shortLabel: "วิ่งเบา",
-      advice: "วิ่ง Easy Z2 ได้ · เลี่ยงซ้อมหนักหรือวิ่งนานเกินไป",
+      advice: "25–37.5 µg/m³ — วิ่ง Easy Z2 ได้ เลี่ยงซ้อมหนัก",
       canRunOutdoor: true,
     };
   }
   if (pm25 <= 50) {
     return {
+      level: "caution",
       tone: "warn",
-      label: "เริ่มกระทบสุขภาพ",
-      shortLabel: "ลดเวลา",
-      advice: "ลดเวลาวิ่งลง 30% หรือย้ายเข้าลู่วิ่งในร่ม",
+      label: "เริ่มกระทบ — ลดเวลา",
+      shortLabel: "เริ่มสูง",
+      advice: "37.6–50 µg/m³ — ลดเวลาลง 30% หรือย้ายเข้าในร่ม",
       canRunOutdoor: false,
     };
   }
   return {
+    level: "high",
     tone: "hot",
-    label: "ฝุ่นสูง — งดวิ่งกลางแจ้ง",
-    shortLabel: "งดกลางแจ้ง",
-    advice: "ไม่ควรวิ่งกลางแจ้ง — ย้ายเข้าในร่มหรือพัก",
+    label: "ฝุ่นสูง — งดกลางแจ้ง",
+    shortLabel: "งดวิ่ง",
+    advice: "เกิน 50 µg/m³ — ไม่ควรวิ่งกลางแจ้ง",
     canRunOutdoor: false,
   };
 }
@@ -78,6 +85,7 @@ export type DailyPm25Summary = {
   eveningAvg: number | null;
   dayAvg: number | null;
   dayMax: number | null;
+  bestPm25: number | null;
   bestWindow: "เช้าดีกว่า" | "เย็นดีกว่า" | "ใกล้เคียงกัน";
   assessment: Pm25Assessment;
 };
@@ -144,6 +152,7 @@ export function summarizeDailyPm25(
         eveningAvg,
         dayAvg,
         dayMax,
+        bestPm25: runWindowPm25,
         bestWindow,
         assessment: assessPm25(runWindowPm25),
       };
