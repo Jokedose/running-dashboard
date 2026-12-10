@@ -21,14 +21,14 @@ Personal running dashboard for tracking 10K training — built with Vite + React
 | **Injury** | Active injury status (source of truth: `injury_status` table) + pain history from run logs |
 | **Strength** | Plan adherence (this week, streak, 8-week planned vs done) + kettlebell routine and exercise reference |
 | **Gear** | Shoe mileage tracker |
-| **Body** | Body composition — weight, fat %, muscle mass (OCR intake) |
+| **Body** | Body composition — weight, fat %, muscle mass |
 | **Activities** | Run logs — distance, pace, HR, Z2%, drift |
 
 ---
 
 ## Data
 
-Read-only Supabase client. Tables synced from external repos (run logs, training plan, `injury_status`) or captured in-app (body composition via OCR edge function). RLS: read-own, authenticated.
+Read-only Supabase client (plus authenticated manual body-composition entry). Tables synced from external repos (run logs, training plan, `injury_status`) or recorded in `body_composition`. RLS: read-own, authenticated.
 
 ---
 
