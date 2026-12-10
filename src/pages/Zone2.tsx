@@ -3,6 +3,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ComposedChart,
   Line,
   LineChart,
   ReferenceLine,
@@ -17,6 +18,7 @@ import { Panel } from "../components/Panel";
 import type { DashboardData } from "../types";
 import { average, latest } from "../utils/data";
 import { criteriaFor, resolveProfile } from "../utils/evaluate";
+import { buildEfTrend } from "../utils/efTrend";
 import { pace, paceMinutes, percent, sessionLabel, shortDate } from "../utils/format";
 import { classifySession } from "../utils/session";
 import { zone2Summary } from "../utils/summary";
@@ -61,15 +63,7 @@ export function Zone2({ data }: { data: DashboardData }) {
   const driftTone: "neutral" | "good" | "warn" | "hot" =
     avgDrift == null ? "neutral" : avgDrift <= driftMax ? "good" : avgDrift <= driftMax + 3 ? "warn" : "hot";
 
-  const efficiencyRows = zone2Runs
-    .filter((r) => r.avg_hr_bpm != null && r.pace_sec_per_km != null)
-    .slice(-20)
-    .map((r) => ({
-      date: shortDate(r.run_date),
-      efficiency: r.avg_hr_bpm != null && r.pace_sec_per_km != null
-        ? Math.round((1000 / r.pace_sec_per_km) / r.avg_hr_bpm * 10000) / 100
-        : null,
-    }));
+  const efTrend = buildEfTrend(data.runs);
 
   const cadenceRows = zone2Runs
     .filter((run) => run.cadence_spm != null)
@@ -138,16 +132,96 @@ export function Zone2({ data }: { data: DashboardData }) {
           </ResponsiveContainer>
         </Panel>
 
-        <Panel title="⚡ Aerobic efficiency" subtitle="(1000/pace) / HR × 100 · ยิ่งสูงยิ่งมี aerobic fitness ดี · ดูเทียบกับตัวเอง" className="span-12">
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={efficiencyRows} margin={chartMargin}>
-              <CartesianGrid {...chartGrid} />
-              <XAxis dataKey="date" {...chartAxis} />
-              <YAxis {...chartAxis} />
-              <ChartTooltip formatter={(v) => [Number(v).toFixed(2), "Efficiency"]} />
-              <Line dataKey="efficiency" stroke={chartColors.blue} strokeWidth={3} dot={{ r: 4, fill: chartColors.blue, strokeWidth: 0 }} activeDot={{ r: 7, strokeWidth: 0 }} name="Aerobic efficiency" connectNulls={false} />
-            </LineChart>
-          </ResponsiveContainer>
+        <Panel
+          title="⚡ Aerobic efficiency (EF) trend"
+          subtitle="(1000 / pace) ÷ HR × 100 · เส้นทึบคือค่าเฉลี่ย 4 ครั้งล่าสุด — ยิ่งสูงแปลว่าวิ่งเร็วขึ้นที่ชีพจรเดิม"
+          className="span-12"
+          action={
+            efTrend.trendDeltaPct != null ? (
+              <span
+                className={`visual-pill visual-pill--${
+                  efTrend.trendDirection === "up" ? "good" : efTrend.trendDirection === "down" ? "hot" : "neutral"
+                }`}
+              >
+                {efTrend.trendDirection === "up"
+                  ? `↑ +${efTrend.trendDeltaPct}% ฟิตขึ้น`
+                  : efTrend.trendDirection === "down"
+                    ? `↓ ${efTrend.trendDeltaPct}%`
+                    : `คงที่ (${efTrend.trendDeltaPct > 0 ? "+" : ""}${efTrend.trendDeltaPct}%)`}
+              </span>
+            ) : undefined
+          }
+        >
+          {efTrend.points.length === 0 ? (
+            <p className="chart-note">ยังไม่มีข้อมูล Easy / Long run เพียงพอสำหรับคำนวณ EF</p>
+          ) : (
+            <>
+              <div className="ef-summary-row">
+                <div className="ef-stat">
+                  <span>EF ล่าสุด</span>
+                  <strong>{efTrend.latestEf?.toFixed(2) ?? "-"}</strong>
+                </div>
+                <div className="ef-stat">
+                  <span>เฉลี่ย 4 ครั้ง</span>
+                  <strong>{efTrend.rollingEf?.toFixed(2) ?? "-"}</strong>
+                </div>
+                <div className="ef-stat">
+                  <span>ดีที่สุด</span>
+                  <strong>{efTrend.bestEf?.toFixed(2) ?? "-"}</strong>
+                </div>
+                <div className="ef-stat">
+                  <span>หมุด 10:00/km Z2</span>
+                  <strong>{efTrend.milestone10MinEf.toFixed(2)}</strong>
+                </div>
+              </div>
+              <ResponsiveContainer width="100%" height={240}>
+                <ComposedChart data={efTrend.points} margin={chartMargin}>
+                  <CartesianGrid {...chartGrid} />
+                  <XAxis dataKey="date" {...chartAxis} />
+                  <YAxis domain={["auto", "auto"]} {...chartAxis} />
+                  <ChartTooltip
+                    formatter={(value, name) => [
+                      Number(value).toFixed(2),
+                      name === "efRolling" ? "เฉลี่ย 4 ครั้ง" : "EF รายครั้ง",
+                    ]}
+                    labelFormatter={(label, payload) => {
+                      const pt = payload?.[0]?.payload as { paceSecPerKm?: number; avgHrBpm?: number } | undefined;
+                      if (!pt?.paceSecPerKm || !pt?.avgHrBpm) return String(label);
+                      return `${label} · ${pace(pt.paceSecPerKm)} @ ${pt.avgHrBpm} bpm`;
+                    }}
+                  />
+                  <ReferenceLine
+                    y={efTrend.milestone10MinEf}
+                    stroke={chartColors.accent}
+                    strokeDasharray="6 6"
+                    label={{
+                      value: `เป้า Z2 10:00/km (${efTrend.milestone10MinEf.toFixed(2)})`,
+                      position: "insideTopLeft",
+                      fontSize: 11,
+                      fill: chartColors.accent,
+                    }}
+                  />
+                  <Line
+                    dataKey="ef"
+                    stroke={chartColors.blue}
+                    strokeWidth={1.75}
+                    strokeOpacity={0.55}
+                    dot={{ r: 3.5, fill: chartColors.blue, strokeWidth: 0 }}
+                    activeDot={{ r: 6, strokeWidth: 0 }}
+                    name="EF รายครั้ง"
+                  />
+                  <Line
+                    dataKey="efRolling"
+                    stroke={chartColors.primary}
+                    strokeWidth={3}
+                    dot={false}
+                    activeDot={{ r: 6, fill: chartColors.primary, strokeWidth: 0 }}
+                    name="เฉลี่ย 4 ครั้ง"
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </>
+          )}
         </Panel>
 
         <Panel title="Cadence trend" subtitle={`รอบขา spm · เป้า ${TARGET_CADENCE_MIN}–${TARGET_CADENCE_MAX} · ต่ำกว่า 165 = stride สูง risk บาดเจ็บ`} className="span-12">

@@ -9,6 +9,7 @@ import { PageSummary } from "../components/PageSummary";
 import { Panel } from "../components/Panel";
 import { PhaseStrip } from "../components/PhaseStrip";
 import { PlanTrajectoryChart } from "../components/PlanTrajectoryChart";
+import { SuanRotFaiPm25Widget } from "../components/SuanRotFaiPm25Widget";
 import { TodayQuickCard } from "../components/TodayQuickCard";
 import { WeeklyHabitStrip } from "../components/WeeklyHabitStrip";
 import type { DashboardData, RunLog, TrainingPhase, TrainingPlan } from "../types";
@@ -494,6 +495,7 @@ export function Home({ data }: { data: DashboardData }) {
       {/* ── Gate verdict + phase strip + "You Are Here" visuals ── */}
       <div className="content-grid">
         <GateVerdict ctx={ctx} />
+        <SuanRotFaiPm25Widget today={today} />
         <PhaseStrip ctx={ctx} data={data} />
         <GateStepper steps={gateSteps} className="span-12" />
         <PlanTrajectoryChart points={trajectory} className="span-7" />
