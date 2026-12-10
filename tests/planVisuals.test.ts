@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { DashboardData, InjuryStatus, RunLog, TrainingPlan } from "../src/types";
+import type { BodyComposition, DashboardData, InjuryStatus, RunLog, StrengthPlan, TrainingPlan } from "../src/types";
 import { emptyData } from "../src/utils/data";
-import { buildConsistencyHeatmap, buildGateSteps, buildPlanTrajectory } from "../src/utils/planVisuals";
+import { buildConsistencyHeatmap, buildGateSteps, buildPlanTrajectory, buildWeeklyHabits } from "../src/utils/planVisuals";
 
 const TODAY = "2026-12-10"; // 2026-W50 (Thursday)
 
@@ -344,5 +344,89 @@ describe("buildConsistencyHeatmap", () => {
 
     expect(w50[4].status).toBe("future");
     expect(w50[4].tooltip).toContain("ยังไม่ถึง");
+  });
+});
+
+const makeStrength = (overrides: Partial<StrengthPlan>): StrengthPlan =>
+  ({
+    id: `s-${Math.random().toString(36).slice(2, 8)}`,
+    plan_date: TODAY,
+    session_type: "Session D",
+    planned_moves: null,
+    status: "planned",
+    actual_moves: null,
+    notes: null,
+    created_at: null,
+    ...overrides,
+  }) as StrengthPlan;
+
+const makeBodyRow = (measured_date: string, weight_kg = 74.6): BodyComposition =>
+  ({
+    id: `b-${measured_date}`,
+    measured_date,
+    weight_kg,
+    bmi: null,
+    body_score: null,
+    body_fat_pct: null,
+    body_fat_mass_kg: null,
+    subcutaneous_fat_pct: null,
+    visceral_fat_level: null,
+    muscle_mass_kg: null,
+    muscle_pct: null,
+    skeletal_muscle_kg: null,
+    body_water_pct: null,
+    protein_mass_kg: null,
+    bone_mineral_kg: null,
+    fat_free_mass_kg: null,
+    bmr_kcal: 1601,
+    body_age: null,
+    source: "scale-ocr",
+  }) as BodyComposition;
+
+describe("buildWeeklyHabits", () => {
+  test("counts current ISO week runs and done strength sessions plus weigh-in freshness", () => {
+    // TODAY = 2026-12-10 (Thu of 2026-W50: Mon 2026-12-07 .. Sun 2026-12-13)
+    const runs: RunLog[] = [
+      makeRun({ run_date: "2026-12-06" }), // W49 Sun -> excluded
+      makeRun({ run_date: "2026-12-07" }), // W50 Mon -> counted
+      makeRun({ run_date: "2026-12-09" }), // W50 Wed -> counted
+      makeRun({ run_date: "2026-12-11" }), // future (> TODAY) -> excluded
+    ];
+    const strengthPlan: StrengthPlan[] = [
+      makeStrength({ plan_date: "2026-12-06", status: "done" }), // W49 -> excluded
+      makeStrength({ plan_date: "2026-12-08", status: "done" }), // W50 done -> counted
+      makeStrength({ plan_date: "2026-12-10", status: "planned" }), // not done -> excluded
+      makeStrength({ plan_date: "2026-12-12", status: "skipped" }), // skipped -> excluded
+    ];
+    const body: BodyComposition[] = [
+      makeBodyRow("2026-11-20", 75.5),
+      makeBodyRow("2026-12-08", 74.6),
+    ];
+
+    const habits = buildWeeklyHabits(data({ runs, strengthPlan, body }), TODAY);
+    expect(habits.isoWeek).toBe("2026-W50");
+    expect(habits.weekLabel).toBe("W50");
+    expect(habits.runsDone).toBe(2);
+    expect(habits.runsTarget).toBe(3);
+    expect(habits.strengthDone).toBe(1);
+    expect(habits.strengthTarget).toBe(2);
+    expect(habits.daysSinceWeighIn).toBe(2);
+    expect(habits.weighInOk).toBe(true);
+    expect(habits.latestWeightKg).toBe(74.6);
+  });
+
+  test("marks weighInOk false when weigh-in is missing or older than 7 days", () => {
+    const emptyHabits = buildWeeklyHabits(data({}), TODAY);
+    expect(emptyHabits.runsDone).toBe(0);
+    expect(emptyHabits.strengthDone).toBe(0);
+    expect(emptyHabits.daysSinceWeighIn).toBeNull();
+    expect(emptyHabits.weighInOk).toBe(false);
+
+    const staleHabits = buildWeeklyHabits(
+      data({ body: [makeBodyRow("2026-12-02", 75.0)] }),
+      TODAY,
+    );
+    expect(staleHabits.daysSinceWeighIn).toBe(8);
+    expect(staleHabits.weighInOk).toBe(false);
   });
 });

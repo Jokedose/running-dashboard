@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Activity, Droplet, Flame, Scale, Upload } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ChartTooltip, chartAxis, chartColors, chartGrid, chartMargin } from "../components/ChartKit";
+import { DynamicBodyTargetsCard } from "../components/DynamicBodyTargetsCard";
 import { MetricCard } from "../components/MetricCard";
 import { PageSummary } from "../components/PageSummary";
 import { Panel } from "../components/Panel";
@@ -321,6 +322,8 @@ export function Profile({ data, onSaved }: { data: DashboardData; onSaved: () =>
       </div>
 
       <div className="content-grid">
+        <DynamicBodyTargetsCard data={data} today={today()} className="span-12" />
+
         <Panel
           title="Weight · body-fat trend"
           subtitle={`เส้นทึบ = น้ำหนักจริง · เส้นประเขียว = เส้นแนะนำ (คงน้ำหนักช่วงแข่ง ก.ค. แล้วค่อยลดไป ${TARGET_WEIGHT} kg ธ.ค.)`}
