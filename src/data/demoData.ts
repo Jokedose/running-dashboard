@@ -733,12 +733,12 @@ function buildDemoGear(): GearMileage[] {
 
 function buildDemoBody(today: string): BodyComposition[] {
   const entries = [
-    { offset: -56, weight: 68.3, bmi: 23.3, score: 75, fatPct: 21.4, fatMass: 14.6, subFat: 18.8, visc: 9, muscle: 50.6, musclePct: 74.1, skel: 29.6, water: 57.1, protein: 10.4, bone: 2.9, ffm: 53.7, bmr: 1575, age: 34 },
-    { offset: -42, weight: 67.9, bmi: 23.2, score: 76, fatPct: 21.0, fatMass: 14.3, subFat: 18.4, visc: 9, muscle: 50.7, musclePct: 74.7, skel: 29.7, water: 57.4, protein: 10.5, bone: 2.9, ffm: 53.6, bmr: 1578, age: 34 },
-    { offset: -28, weight: 67.5, bmi: 23.0, score: 77, fatPct: 20.6, fatMass: 13.9, subFat: 18.1, visc: 8, muscle: 50.7, musclePct: 75.1, skel: 29.7, water: 57.7, protein: 10.5, bone: 2.9, ffm: 53.6, bmr: 1578, age: 33 },
-    { offset: -14, weight: 67.2, bmi: 22.9, score: 78, fatPct: 20.2, fatMass: 13.6, subFat: 17.8, visc: 8, muscle: 50.8, musclePct: 75.6, skel: 29.8, water: 58.0, protein: 10.6, bone: 2.9, ffm: 53.6, bmr: 1580, age: 33 },
-    { offset: -7, weight: 67.0, bmi: 22.9, score: 78, fatPct: 20.0, fatMass: 13.4, subFat: 17.6, visc: 8, muscle: 50.8, musclePct: 75.8, skel: 29.8, water: 58.1, protein: 10.6, bone: 2.9, ffm: 53.6, bmr: 1580, age: 32 },
-    { offset: -1, weight: 66.8, bmi: 22.8, score: 79, fatPct: 19.8, fatMass: 13.2, subFat: 17.4, visc: 8, muscle: 50.8, musclePct: 76.0, skel: 29.9, water: 58.3, protein: 10.6, bone: 2.9, ffm: 53.6, bmr: 1582, age: 32 },
+    { offset: -56, weight: 76.2, bmi: 26.0, score: 72, fatPct: 24.1, fatMass: 18.4, subFat: 21.1, visc: 10, muscle: 54.4, musclePct: 71.4, skel: 31.8, water: 55.2, protein: 11.2, bone: 3.1, ffm: 57.8, bmr: 1588, age: 36 },
+    { offset: -42, weight: 75.8, bmi: 25.9, score: 73, fatPct: 23.7, fatMass: 18.0, subFat: 20.8, visc: 10, muscle: 54.4, musclePct: 71.8, skel: 31.8, water: 55.5, protein: 11.2, bone: 3.1, ffm: 57.8, bmr: 1591, age: 35 },
+    { offset: -28, weight: 75.4, bmi: 25.7, score: 74, fatPct: 23.3, fatMass: 17.6, subFat: 20.4, visc: 9, muscle: 54.5, musclePct: 72.3, skel: 31.9, water: 55.8, protein: 11.3, bone: 3.1, ffm: 57.8, bmr: 1594, age: 35 },
+    { offset: -14, weight: 75.1, bmi: 25.6, score: 74, fatPct: 23.0, fatMass: 17.3, subFat: 20.1, visc: 9, muscle: 54.5, musclePct: 72.6, skel: 31.9, water: 56.0, protein: 11.3, bone: 3.1, ffm: 57.8, bmr: 1597, age: 35 },
+    { offset: -7, weight: 74.8, bmi: 25.5, score: 75, fatPct: 22.7, fatMass: 17.0, subFat: 19.9, visc: 9, muscle: 54.5, musclePct: 72.9, skel: 32.0, water: 56.2, protein: 11.3, bone: 3.1, ffm: 57.8, bmr: 1599, age: 34 },
+    { offset: 0, weight: 74.6, bmi: 25.4, score: 75, fatPct: 22.5, fatMass: 16.8, subFat: 19.7, visc: 9, muscle: 54.6, musclePct: 73.2, skel: 32.0, water: 56.4, protein: 11.4, bone: 3.1, ffm: 57.8, bmr: 1601, age: 34 },
   ];
 
   return entries.map((e) => {
@@ -913,7 +913,7 @@ export function buildDemoData(today: string = todayIso()): DashboardData {
     profile: {
       ...DEFAULT_PROFILE,
       age: 34,
-      weight_kg: 66.8,
+      weight_kg: 74.6,
       easy_pace_text: "7:00–7:30/km",
       updated_at: `${today}T08:00:00Z`,
     },

@@ -10,6 +10,7 @@ import { Panel } from "../components/Panel";
 import { PhaseStrip } from "../components/PhaseStrip";
 import { PlanTrajectoryChart } from "../components/PlanTrajectoryChart";
 import { TodayQuickCard } from "../components/TodayQuickCard";
+import { WeeklyHabitStrip } from "../components/WeeklyHabitStrip";
 import type { DashboardData, RunLog, TrainingPhase, TrainingPlan } from "../types";
 import { average, latest, todayIso } from "../utils/data";
 import { buildTrainingContext, type TrainingContext } from "../utils/context";
@@ -447,6 +448,9 @@ export function Home({ data }: { data: DashboardData }) {
         criteria={data.criteria}
         gear={data.gear}
       />
+
+      {/* ── Weekly Habit Strip (Mon–Sun) ── */}
+      <WeeklyHabitStrip data={data} today={today} />
 
       {/* ── Context banners: race recap / race week / injury ── */}
       <ContextBanners ctx={ctx} />

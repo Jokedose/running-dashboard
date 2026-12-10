@@ -9,6 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { ChartGradientDefs, ChartTooltip, chartAxis, chartColors, chartGrid, chartMargin } from "./ChartKit";
+import { DynamicBodyTargetsCard } from "./DynamicBodyTargetsCard";
 import { MetricCard } from "./MetricCard";
 import { PageSummary } from "./PageSummary";
 import { Panel } from "./Panel";
@@ -55,10 +56,12 @@ export function EnergyReport({ data }: { data: DashboardData }) {
 
   if (!weeks.length) {
     return (
-      <>
+      <div className="content-grid">
+        <DynamicBodyTargetsCard data={data} className="span-12" />
         <Panel
           title="ยังไม่มีข้อมูลพลังงาน"
           subtitle="ยังไม่มีสัปดาห์ไหนใน energy_weekly ถูก sync ขึ้นมา"
+          className="span-12"
         >
           <p className="chart-note">
             หน้านี้อ่านจากตาราง <code>energy_weekly</code> ซึ่ง running-results เป็นคนคำนวณ (<code>scripts/energy.py</code>)
@@ -66,7 +69,7 @@ export function EnergyReport({ data }: { data: DashboardData }) {
             {" "}ไม่ใช่ว่าไม่มีการซ้อม ลองสั่ง sync ฝั่ง running-results อีกรอบแล้วกลับมาดูใหม่
           </p>
         </Panel>
-      </>
+      </div>
     );
   }
 
@@ -129,6 +132,8 @@ export function EnergyReport({ data }: { data: DashboardData }) {
       </div>
 
       <div className="content-grid">
+        <DynamicBodyTargetsCard data={data} className="span-12" />
+
         <Panel
           title="พลังงานที่เผารายสัปดาห์ (net)"
           subtitle="วิ่ง / strength / cardio ซ้อนกัน · เส้นคือค่าเฉลี่ยต่อวันของสัปดาห์นั้น"

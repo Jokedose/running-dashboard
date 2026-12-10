@@ -16,7 +16,9 @@ import { MetricCard } from "../components/MetricCard";
 import { PageSummary } from "../components/PageSummary";
 import { MilestoneRoadmap } from "../components/MilestoneRoadmap";
 import { RaceEngine } from "../components/RaceEngine";
+import { WeightPaceSimulator } from "../components/WeightPaceSimulator";
 import type { DashboardData, PacingSplit, RunLap, RunLog } from "../types";
+import { computeDynamicBodyTargets } from "../utils/bodyTargets";
 import { resolveCurrentRaceGoal, todayIso } from "../utils/data";
 import { diffDays, raceShortLabel } from "../utils/context";
 import { raceSummary } from "../utils/summary";
@@ -426,6 +428,7 @@ export function Race({ data }: { data: DashboardData }) {
   const raceActualRun = raceDate != null ? data.runs.find((r) => r.run_date === raceDate) ?? null : null;
 
   const daysLeft = raceDate == null ? null : Math.round((Date.parse(raceDate) - Date.parse(today)) / 86400000);
+  const bodyTargets = computeDynamicBodyTargets(data.body, data.profile, today);
 
   const actualProjection = targetMinutes != null ? raceProjection(data.runs, targetMinutes, cutoffMinutes ?? targetMinutes) : [];
   const projection = targetMinutes != null && raceDate != null
@@ -796,6 +799,9 @@ export function Race({ data }: { data: DashboardData }) {
           cutoffMinutes={cutoffMinutes ?? 110}
           gate82Minutes={currentGoal?.race_slug.includes("disney") ? 90 : 95}
         />
+
+        {/* ── Interactive Weight × Pace 21.1K Simulator ── */}
+        <WeightPaceSimulator currentWeightKg={bodyTargets.weightKg} className="span-12" />
 
         {/* ── Feature 5: Interactive Milestone Roadmap to Race Day ── */}
         <MilestoneRoadmap data={data} today={today} />
