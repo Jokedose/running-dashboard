@@ -1,14 +1,17 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
 import { Box, CircularProgress, CssBaseline, ThemeProvider } from "@mui/material";
-import { Activity, CalendarRange, Cross, Dumbbell, Gauge, HeartPulse, Home as HomeIcon, ShieldCheck, Trophy, TrendingUp, User } from "lucide-react";
+import { CalendarRange, ClipboardList, HeartPulse, Home as HomeIcon, TrendingUp } from "lucide-react";
 import { EmptyState } from "./components/EmptyState";
 import { Layout } from "./components/Layout";
 import { Login } from "./components/Login";
+import { SubTabBar, type SubTabOption } from "./components/SubTabBar";
 import { supabase, supabaseConfigured } from "./supabase";
 import type {
+  AnalyticsTab,
   BodyComposition,
+  BodyTab,
   DailyReadiness,
   DashboardData,
   EnergyWeek,
@@ -17,6 +20,7 @@ import type {
   LoadState,
   MonthlySummary,
   NavItem,
+  PlanTab,
   RaceGoal,
   RaceReadiness,
   ReadinessGateRule,
@@ -31,23 +35,57 @@ import type {
   WeeklySummary,
 } from "./types";
 import { emptyData } from "./utils/data";
+import { buildDemoData } from "./data/demoData";
 import { useHashRoute } from "./hooks/useHashRoute";
 import { theme } from "./theme";
 import "./styles.css";
 
 const navItems: NavItem[] = [
-  { key: "home", label: "Home", icon: HomeIcon },
-  { key: "calendar", label: "Calendar", icon: CalendarRange },
-  { key: "race", label: "Race", icon: Trophy },
-  { key: "zone2", label: "Zone 2", icon: Gauge },
-  { key: "reports", label: "Reports", icon: Activity },
-  { key: "trends", label: "Trends", icon: TrendingUp },
-  { key: "load", label: "Load", icon: HeartPulse },
-  { key: "injury", label: "Injury", icon: Cross },
-  { key: "strength", label: "Strength", icon: Dumbbell },
-  { key: "profile", label: "Profile", icon: User },
-  { key: "activities", label: "Activities", icon: ShieldCheck },
+  { key: "today", label: "Today", icon: HomeIcon },
+  { key: "plan", label: "Plan", icon: CalendarRange },
+  { key: "analytics", label: "Analytics", icon: TrendingUp },
+  { key: "body", label: "Body", icon: HeartPulse },
+  { key: "log", label: "Log", icon: ClipboardList },
 ];
+
+const PLAN_TABS: SubTabOption<PlanTab>[] = [
+  { key: "calendar", label: "Calendar", href: "#/plan/calendar" },
+  { key: "race", label: "Race", href: "#/plan/race" },
+];
+
+const ANALYTICS_TABS: SubTabOption<AnalyticsTab>[] = [
+  { key: "zone2", label: "Zone 2", href: "#/analytics/zone2" },
+  { key: "load", label: "Load", href: "#/analytics/load" },
+  { key: "trends", label: "Trends", href: "#/analytics/trends" },
+  { key: "reports", label: "Reports", href: "#/analytics/reports" },
+];
+
+const BODY_TABS: SubTabOption<BodyTab>[] = [
+  { key: "injury", label: "Injury", href: "#/body/injury" },
+  { key: "strength", label: "Strength", href: "#/body/strength" },
+  { key: "profile", label: "Profile", href: "#/body/profile" },
+];
+
+const PAGE_LOADING = <div className="empty-state">กำลังโหลดหน้า...</div>;
+
+function HubShell<T extends string>({
+  tabs,
+  activeTab,
+  ariaLabel,
+  children,
+}: {
+  tabs: readonly SubTabOption<T>[];
+  activeTab: T;
+  ariaLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="hub-view">
+      <SubTabBar tabs={tabs} activeTab={activeTab} ariaLabel={ariaLabel} />
+      <Suspense fallback={PAGE_LOADING}>{children}</Suspense>
+    </div>
+  );
+}
 
 const Activities = lazy(() => import("./pages/Activities").then((module) => ({ default: module.Activities })));
 const Calendar = lazy(() => import("./pages/Calendar").then((module) => ({ default: module.Calendar })));
@@ -76,8 +114,9 @@ const DATA_STALE_MS = 30 * 60 * 1000; // re-fetch หลัง 30 นาที
 const DATA_QUERY_LIMIT = 2000; // personal dashboard guardrail; increase with pagination when history exceeds this
 
 function App() {
-  const route = useHashRoute();
+  const { route, tab } = useHashRoute();
   const [session, setSession] = useState<Session | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
   const [data, setData] = useState<DashboardData>(emptyData);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [loading, setLoading] = useState(true);
@@ -230,34 +269,88 @@ function App() {
     fetchData();
   }, [session]);
 
-  const hasData = Boolean(data.daily.length || data.runs.length || data.weekly.length || data.gear.length || data.races.length || data.plan.length || data.body.length);
+  const allowDemo = !supabaseConfigured || import.meta.env.DEV;
+  const isDemo = demoMode && !session;
+  const demoData = useMemo(() => (isDemo ? buildDemoData() : null), [isDemo]);
+  const activeData = demoData ?? data;
+  const activeLoadState: LoadState = isDemo ? "ready" : loadState;
+
+  const hasData = Boolean(
+    activeData.daily.length ||
+      activeData.runs.length ||
+      activeData.weekly.length ||
+      activeData.gear.length ||
+      activeData.races.length ||
+      activeData.plan.length ||
+      activeData.body.length,
+  );
 
   const page = useMemo(() => {
-    if (!hasData && loadState === "ready") return <EmptyState />;
-    if (route === "home") return <Home data={data} />;
-    if (route === "calendar") return <Calendar data={data} />;
-    if (route === "race") return <Race data={data} />;
-    if (route === "zone2") return <Zone2 data={data} />;
-    if (route === "reports") return <Reports data={data} />;
-    if (route === "trends") return <Trends data={data} />;
-    if (route === "load") return <Load data={data} />;
-    if (route === "injury") return <Injury data={data} />;
-    if (route === "strength") return <Strength data={data} />;
-    if (route === "profile") return <Profile data={data} onSaved={fetchData} />;
-    if (route === "activities") return <Activities data={data} />;
-    return <Home data={data} />;
-  }, [data, hasData, loadState, route]);
+    if (!hasData && activeLoadState === "ready") return <EmptyState />;
+    if (route === "plan") {
+      const activeTab: PlanTab = tab === "race" ? "race" : "calendar";
+      return (
+        <HubShell tabs={PLAN_TABS} activeTab={activeTab} ariaLabel="Plan sections">
+          {activeTab === "race" ? <Race data={activeData} /> : <Calendar data={activeData} />}
+        </HubShell>
+      );
+    }
+    if (route === "analytics") {
+      const activeTab: AnalyticsTab =
+        tab === "load" || tab === "trends" || tab === "reports" ? tab : "zone2";
+      return (
+        <HubShell tabs={ANALYTICS_TABS} activeTab={activeTab} ariaLabel="Analytics sections">
+          {activeTab === "load" ? (
+            <Load data={activeData} />
+          ) : activeTab === "trends" ? (
+            <Trends data={activeData} />
+          ) : activeTab === "reports" ? (
+            <Reports data={activeData} />
+          ) : (
+            <Zone2 data={activeData} />
+          )}
+        </HubShell>
+      );
+    }
+    if (route === "body") {
+      const activeTab: BodyTab =
+        tab === "strength" || tab === "profile" ? tab : "injury";
+      return (
+        <HubShell tabs={BODY_TABS} activeTab={activeTab} ariaLabel="Body sections">
+          {activeTab === "strength" ? (
+            <Strength data={activeData} />
+          ) : activeTab === "profile" ? (
+            <Profile data={activeData} onSaved={isDemo ? () => {} : fetchData} />
+          ) : (
+            <Injury data={activeData} />
+          )}
+        </HubShell>
+      );
+    }
+    if (route === "log") {
+      return <Suspense fallback={PAGE_LOADING}><Activities data={activeData} /></Suspense>;
+    }
+    return <Suspense fallback={PAGE_LOADING}><Home data={activeData} /></Suspense>;
+  }, [activeData, activeLoadState, hasData, isDemo, route, tab]);
 
   if (loading) return <LoadingScreen label="กำลังโหลด..." />;
-  if (!session) return <Login />;
-  if (loadState === "loading") return <LoadingScreen label="กำลังโหลดแดชบอร์ด..." />;
-  if (loadState === "error") {
+  if (!session && !isDemo) {
+    return <Login onDemoLogin={allowDemo ? () => setDemoMode(true) : undefined} />;
+  }
+  if (!isDemo && loadState === "loading") return <LoadingScreen label="กำลังโหลดแดชบอร์ด..." />;
+  if (!isDemo && loadState === "error") {
     return <main className="login-shell">อ่านข้อมูลจาก Supabase ไม่สำเร็จ ตรวจ RLS และสิทธิ์ของตาราง</main>;
   }
 
   return (
-    <Layout session={session} route={route} navItems={navItems} onLogout={() => supabase.auth.signOut({ scope: "local" })}>
-      <Suspense fallback={<div className="empty-state">กำลังโหลดหน้า...</div>}>{page}</Suspense>
+    <Layout
+      session={session}
+      route={route}
+      navItems={navItems}
+      demoMode={isDemo}
+      onLogout={isDemo ? () => setDemoMode(false) : () => supabase.auth.signOut({ scope: "local" })}
+    >
+      {page}
     </Layout>
   );
 }

@@ -83,6 +83,20 @@ describe("loadSummary", () => {
     const low = loadSummary({ ...base, acwr: 0.6, zoneLabel: "ต่ำ — เสี่ยง detraining", zoneTone: "warn" });
     expect(low.detail).toContain("เติมระยะกลับ");
   });
+
+  test("CTL ต่ำกว่า 15 ในโหมด TRIMP ติดป้าย Low-CTL Guardrail แทนการอ่าน ACWR ตรง ๆ", () => {
+    const lowCtl = loadSummary({
+      ...base,
+      acwr: 3.46,
+      ctl: 5.0,
+      zoneLabel: "เสี่ยงบาดเจ็บ (>1.5)",
+      zoneTone: "hot",
+      openInjuries: 1,
+    });
+    expect(lowCtl.badge).toBe("Low-CTL Guardrail");
+    expect(lowCtl.tone).toBe("warn");
+    expect(lowCtl.detail).toContain("นาทีวิ่งรายสัปดาห์");
+  });
 });
 
 describe("trendsSummary", () => {

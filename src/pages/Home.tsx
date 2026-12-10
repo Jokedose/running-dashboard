@@ -1,16 +1,21 @@
+import { useMemo } from "react";
 import { Activity, AlertTriangle, Brain, CalendarCheck, Clock3, Cross, Flag, Flame, Footprints, Gauge, HeartPulse, Moon, ShieldCheck, Timer, Trophy, Zap } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ChartGradientDefs, ChartTooltip, chartAxis, chartColors, chartGrid, chartMargin } from "../components/ChartKit";
+import { ConsistencyHeatmap } from "../components/ConsistencyHeatmap";
+import { GateStepper } from "../components/GateStepper";
 import { MetricCard } from "../components/MetricCard";
 import { PageSummary } from "../components/PageSummary";
 import { Panel } from "../components/Panel";
 import { PhaseStrip } from "../components/PhaseStrip";
+import { PlanTrajectoryChart } from "../components/PlanTrajectoryChart";
 import { TodayQuickCard } from "../components/TodayQuickCard";
 import type { DashboardData, RunLog, TrainingPhase, TrainingPlan } from "../types";
 import { average, latest, todayIso } from "../utils/data";
 import { buildTrainingContext, type TrainingContext } from "../utils/context";
 import { evaluateRun, type RunEvaluation } from "../utils/evaluate";
 import { km, minutes, pace, percent, raceTime, sessionLabel, shortDate, workoutSegments } from "../utils/format";
+import { buildConsistencyHeatmap, buildGateSteps, buildPlanTrajectory } from "../utils/planVisuals";
 import { classifySession, isSteadyAerobic, painLevel } from "../utils/session";
 import { homeReadinessSummary } from "../utils/summary";
 import { thaiText } from "../utils/thaiText";
@@ -426,6 +431,10 @@ export function Home({ data }: { data: DashboardData }) {
   const recentDaily = data.daily.slice(-14).map((d) => ({ date: shortDate(d.log_date), hrv: d.hrv_avg_ms ?? null, sleepHours: d.sleep_minutes == null ? null : Math.round(d.sleep_minutes / 6) / 10 }));
   const chartRows = recentRuns.map((run) => ({ date: shortDate(run.run_date), distance: run.distance_km ?? 0, z2: run.z2_percent ?? null }));
 
+  const gateSteps = useMemo(() => buildGateSteps(data, today), [data, today]);
+  const trajectory = useMemo(() => buildPlanTrajectory(data, today), [data, today]);
+  const heatmap = useMemo(() => buildConsistencyHeatmap(data.runs, today, 12), [data.runs, today]);
+
   return (
     <section className="page-stack home-dashboard">
 
@@ -453,7 +462,7 @@ export function Home({ data }: { data: DashboardData }) {
               : "เพิ่มแผนลง Supabase แล้วหน้านี้จะสรุปสิ่งที่ต้องทำถัดไปให้อัตโนมัติ"}
           </p>
           <div className="hero-action-row">
-            <a href="#/race">ดูกราฟวันแข่ง</a>
+            <a href="#/plan/race">ดูกราฟวันแข่ง</a>
           </div>
         </div>
 
@@ -478,10 +487,13 @@ export function Home({ data }: { data: DashboardData }) {
         }
       />
 
-      {/* ── Gate verdict + phase strip ── */}
+      {/* ── Gate verdict + phase strip + "You Are Here" visuals ── */}
       <div className="content-grid">
         <GateVerdict ctx={ctx} />
         <PhaseStrip ctx={ctx} data={data} />
+        <GateStepper steps={gateSteps} className="span-12" />
+        <PlanTrajectoryChart points={trajectory} className="span-7" />
+        <ConsistencyHeatmap matrix={heatmap} today={today} className="span-5" />
       </div>
 
       {/* ── Metric grid ── */}

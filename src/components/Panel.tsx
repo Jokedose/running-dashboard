@@ -15,15 +15,15 @@ export function Panel({
   action?: ReactNode;
 }) {
   return (
-    <Paper component="section" className={`panel ${className}`} variant="outlined">
+    <Paper component="section" className={className ? `panel ${className}` : "panel"} variant="outlined">
       <div className="panel-head">
-        <div>
+        <div className="panel-head-copy">
           <Typography component="h2" variant="h6">
             {title}
           </Typography>
           {subtitle && <Typography variant="body2">{subtitle}</Typography>}
         </div>
-        {action}
+        {action && <div className="panel-head-action">{action}</div>}
       </div>
       {children}
     </Paper>

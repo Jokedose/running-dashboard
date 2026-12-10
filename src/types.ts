@@ -396,8 +396,19 @@ export type DashboardData = {
 
 export type LoadState = "idle" | "loading" | "ready" | "error";
 
+export type PrimaryRoute = "today" | "plan" | "analytics" | "body" | "log";
+export type PlanTab = "calendar" | "race";
+export type AnalyticsTab = "zone2" | "load" | "trends" | "reports";
+export type BodyTab = "injury" | "strength" | "profile";
+export type SubTabKey = PlanTab | AnalyticsTab | BodyTab;
+
+export type RouteState = {
+  route: PrimaryRoute;
+  tab?: SubTabKey;
+};
+
 export type NavItem = {
-  key: string;
+  key: PrimaryRoute;
   label: string;
   icon: ComponentType<{ size?: number }>;
 };

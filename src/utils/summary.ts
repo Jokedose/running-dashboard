@@ -99,16 +99,19 @@ export function zone2Summary(input: {
 
 /* ── Load ── */
 
+export const LOW_CTL_THRESHOLD = 15;
+
 export function loadSummary(input: {
   acwr: number | null;
   zoneLabel: string;
   zoneTone: SummaryTone;
   tsb: number | null;
+  ctl?: number | null;
   openInjuries: number;
   hasEnoughHistory: boolean;
   usingTrimp: boolean;
 }): PageSummary {
-  const { acwr, zoneLabel, zoneTone, tsb, openInjuries, hasEnoughHistory, usingTrimp } = input;
+  const { acwr, zoneLabel, zoneTone, tsb, ctl = null, openInjuries, hasEnoughHistory, usingTrimp } = input;
   if (!hasEnoughHistory || acwr == null) {
     return {
       ...NO_DATA,
@@ -122,6 +125,20 @@ export function loadSummary(input: {
     { label: "ความสด (TSB)", value: tsb == null ? "-" : tsb.toFixed(1) },
     { label: "ฐานที่ใช้คิด", value: usingTrimp ? "TRIMP จาก HR" : "ระยะทาง (ยังไม่ sync)" },
   ];
+
+  // ช่วงกลับวิ่งหลังพักยาว (CTL ต่ำมาก) ค่า ACWR จะดีดสูงจากฐานตัวหารที่ใกล้ศูนย์
+  // ไม่ควรอ่านว่าโหลดอันตรายเหมือนนักวิ่งที่มีฐานแน่น — ให้คุมด้วยนาทีวิ่งรายสัปดาห์และอาการวันถัดไปแทน
+  if (usingTrimp && ctl != null && ctl < LOW_CTL_THRESHOLD) {
+    return {
+      badge: "Low-CTL Guardrail",
+      headline: "ฐาน CTL ยังต่ำ — ACWR ช่วงนี้ยังใช้อ่านโหลดจริงไม่ได้",
+      detail: `CTL ตอนนี้อยู่ที่ ${ctl.toFixed(1)} (ต่ำกว่า ${LOW_CTL_THRESHOLD}) ทำให้ ACWR ดีดเป็น ${acwr.toFixed(2)} จากตัวหารที่เล็ก${
+        openInjuries > 0 ? ` · และยังมีอาการเปิดอยู่ ${openInjuries} เคส` : ""
+      } — ช่วง Return-to-Run ให้คุมด้วย "นาทีวิ่งรายสัปดาห์ + อาการวันถัดไป (delayed-onset)" แทนการไล่ลด ACWR`,
+      tone: "warn",
+      facts,
+    };
+  }
 
   // โหลดสูงพร้อมเคสเจ็บที่ยังไม่ปิด คือสัญญาณที่ต้องพูดก่อนอย่างอื่น
   if (openInjuries > 0 && zoneTone !== "good") {
