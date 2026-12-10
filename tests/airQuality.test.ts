@@ -2,12 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { assessPm25, summarizeDailyPm25 } from "../src/utils/airQuality";
 
 describe("assessPm25", () => {
-  test("แบ่งเกณฑ์ PM2.5 สำหรับการวิ่งกลางแจ้งถูกต้อง", () => {
-    expect(assessPm25(18)).toMatchObject({ tone: "good", shortLabel: "วิ่งได้", canRunOutdoor: true });
-    expect(assessPm25(32)).toMatchObject({ tone: "warn", shortLabel: "วิ่งเบา", canRunOutdoor: true });
-    expect(assessPm25(45)).toMatchObject({ tone: "warn", shortLabel: "ลดเวลา", canRunOutdoor: false });
-    expect(assessPm25(62)).toMatchObject({ tone: "hot", shortLabel: "งดกลางแจ้ง", canRunOutdoor: false });
-    expect(assessPm25(null)).toMatchObject({ tone: "warn", shortLabel: "-" });
+  test("แบ่งเกณฑ์ PM2.5 <25 ปลอดภัย และไล่ระดับ 4 สีถูกต้อง", () => {
+    expect(assessPm25(24.9)).toMatchObject({ level: "safe", tone: "good", label: "ไปวิ่งได้ปลอดภัย", shortLabel: "ปลอดภัย", canRunOutdoor: true });
+    expect(assessPm25(25)).toMatchObject({ level: "moderate", tone: "warn", shortLabel: "วิ่งเบา", canRunOutdoor: true });
+    expect(assessPm25(37.6)).toMatchObject({ level: "caution", tone: "warn", shortLabel: "เริ่มสูง", canRunOutdoor: false });
+    expect(assessPm25(55)).toMatchObject({ level: "high", tone: "hot", shortLabel: "งดวิ่ง", canRunOutdoor: false });
+    expect(assessPm25(null)).toMatchObject({ level: "moderate", tone: "warn", shortLabel: "-" });
   });
 });
 
@@ -31,16 +31,18 @@ describe("summarizeDailyPm25", () => {
       morningAvg: 22,
       eveningAvg: 44,
       dayMax: 46,
+      bestPm25: 22,
       bestWindow: "เช้าดีกว่า",
     });
-    expect(days[0].assessment.shortLabel).toBe("วิ่งได้");
+    expect(days[0].assessment.level).toBe("safe");
 
     expect(days[1]).toMatchObject({
       date: "2026-12-11",
       morningAvg: 58,
       eveningAvg: 54,
+      bestPm25: 54,
       bestWindow: "เย็นดีกว่า",
     });
-    expect(days[1].assessment.shortLabel).toBe("งดกลางแจ้ง");
+    expect(days[1].assessment.level).toBe("high");
   });
 });

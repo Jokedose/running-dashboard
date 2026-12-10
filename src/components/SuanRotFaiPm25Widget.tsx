@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Wind } from "lucide-react";
-import { Panel } from "./Panel";
 import {
   SUAN_ROT_FAI_COORDS,
   SUAN_ROT_FAI_PM25_URL,
@@ -57,7 +56,7 @@ export function SuanRotFaiPm25Widget({ today }: { today: string }) {
       cachedPayload = { fetchedAt: Date.now(), data };
       setPayload(data);
     } catch {
-      setError("ดึงค่า PM2.5 ไม่สำเร็จ (เช็กอินเทอร์เน็ตแล้วลองรีเฟรช)");
+      setError("โหลดค่า PM2.5 ไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
@@ -68,80 +67,69 @@ export function SuanRotFaiPm25Widget({ today }: { today: string }) {
   }, [load]);
 
   const currentAssessment = assessPm25(payload?.currentPm25);
+  const stripLevel = payload ? currentAssessment.level : "moderate";
 
   return (
-    <Panel
-      title={`🌫️ PM2.5 ${SUAN_ROT_FAI_COORDS.name}`}
-      subtitle="ค่าฝุ่นปัจจุบันและรายวัน (ช่วงเช้า 05–08 น. vs เย็น 17–20 น.) · เกณฑ์ไทย ≤ 37.5 µg/m³"
-      className="span-12"
-      action={
+    <section
+      className={`pm25-strip pm25-level--${stripLevel}`}
+      aria-label={`PM2.5 ${SUAN_ROT_FAI_COORDS.name}`}
+    >
+      <div className="pm25-strip-main">
+        <span className="pm25-strip-icon" aria-hidden="true">
+          <Wind size={15} />
+        </span>
+        <span className="pm25-strip-place">{SUAN_ROT_FAI_COORDS.name}</span>
+        {loading && !payload ? (
+          <span className="pm25-strip-muted">กำลังเช็ก PM2.5...</span>
+        ) : error && !payload ? (
+          <span className="pm25-strip-muted">{error}</span>
+        ) : payload ? (
+          <>
+            <strong className="pm25-strip-val">
+              {payload.currentPm25 != null ? `${payload.currentPm25.toFixed(1)}` : "-"}
+              <small> µg/m³</small>
+            </strong>
+            <span
+              className={`pm25-verdict pm25-badge--${currentAssessment.level}`}
+              title={currentAssessment.advice}
+            >
+              {currentAssessment.label}
+            </span>
+          </>
+        ) : null}
+      </div>
+
+      <div className="pm25-strip-right">
+        {payload && payload.days.length > 0 && (
+          <div className="pm25-strip-days">
+            {payload.days.map((day) => {
+              const isToday = day.date === today;
+              const tooltip = `${day.weekdayLabel} ${shortDate(day.date)} · เช้า ${day.morningAvg ?? "-"} · เย็น ${day.eveningAvg ?? "-"} · สูงสุด ${day.dayMax ?? "-"} µg/m³ (${day.bestWindow}) — ${day.assessment.label}`;
+              return (
+                <div
+                  key={day.date}
+                  className={`pm25-mini-pill pm25-badge--${day.assessment.level}${isToday ? " is-today" : ""}`}
+                  title={tooltip}
+                >
+                  <span className={`pm25-dot pm25-dot--${day.assessment.level}`} aria-hidden="true" />
+                  <span className="pm25-mini-day">{isToday ? "วันนี้" : day.weekdayLabel}</span>
+                  <strong>{day.bestPm25 != null ? Math.round(day.bestPm25) : "-"}</strong>
+                </div>
+              );
+            })}
+          </div>
+        )}
         <button
           type="button"
           className="pm25-refresh-btn"
           onClick={() => void load(true)}
           disabled={loading}
+          title={payload?.updatedAt ? `รีเฟรชค่า PM2.5 (อัปเดต ${payload.updatedAt})` : "รีเฟรชค่า PM2.5"}
           aria-label="รีเฟรชค่า PM2.5"
         >
-          <RefreshCw size={14} className={loading ? "pm25-spin" : undefined} />
-          <span>{payload?.updatedAt ? `อัปเดต ${payload.updatedAt}` : "รีเฟรช"}</span>
+          <RefreshCw size={13} className={loading ? "pm25-spin" : undefined} />
         </button>
-      }
-    >
-      {loading && !payload ? (
-        <p className="chart-note">กำลังดึงค่า PM2.5 แถวสวนรถไฟ...</p>
-      ) : error && !payload ? (
-        <p className="chart-note">{error}</p>
-      ) : payload ? (
-        <div className="pm25-stack">
-          <div className={`pm25-now pm25-now--${currentAssessment.tone}`}>
-            <div className="pm25-now-left">
-              <Wind size={18} />
-              <div>
-                <div className="pm25-now-title">
-                  ตอนนี้{" "}
-                  <strong>
-                    {payload.currentPm25 != null ? `${payload.currentPm25.toFixed(1)} µg/m³` : "-"}
-                  </strong>
-                  {payload.currentAqi != null && <span className="pm25-aqi">US AQI {payload.currentAqi}</span>}
-                </div>
-                <div className="pm25-now-advice">{currentAssessment.advice}</div>
-              </div>
-            </div>
-            <span className={`visual-pill visual-pill--${currentAssessment.tone}`}>{currentAssessment.label}</span>
-          </div>
-
-          <div className="pm25-days-grid">
-            {payload.days.map((day) => {
-              const isToday = day.date === today;
-              return (
-                <div key={day.date} className={`pm25-day-card pm25-day-card--${day.assessment.tone}${isToday ? " is-today" : ""}`}>
-                  <div className="pm25-day-head">
-                    <strong>{isToday ? "วันนี้" : `${day.weekdayLabel} ${shortDate(day.date)}`}</strong>
-                    <span className={`pm25-day-badge pm25-day-badge--${day.assessment.tone}`}>
-                      {day.assessment.shortLabel}
-                    </span>
-                  </div>
-                  <div className="pm25-day-windows">
-                    <div>
-                      <span>เช้า</span>
-                      <strong>{day.morningAvg != null ? day.morningAvg.toFixed(0) : "-"}</strong>
-                    </div>
-                    <div>
-                      <span>เย็น</span>
-                      <strong>{day.eveningAvg != null ? day.eveningAvg.toFixed(0) : "-"}</strong>
-                    </div>
-                    <div>
-                      <span>สูงสุด</span>
-                      <strong>{day.dayMax != null ? day.dayMax.toFixed(0) : "-"}</strong>
-                    </div>
-                  </div>
-                  <div className="pm25-day-foot">{day.bestWindow}</div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-    </Panel>
+      </div>
+    </section>
   );
 }

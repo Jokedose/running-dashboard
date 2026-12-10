@@ -439,6 +439,8 @@ export function Home({ data }: { data: DashboardData }) {
 
   return (
     <section className="page-stack home-dashboard">
+      {/* ── Suan Rot Fai PM2.5 compact top bar ── */}
+      <SuanRotFaiPm25Widget today={today} />
 
       {/* ── PWA Quick View Card for Today ── */}
       <TodayQuickCard
@@ -495,7 +497,6 @@ export function Home({ data }: { data: DashboardData }) {
       {/* ── Gate verdict + phase strip + "You Are Here" visuals ── */}
       <div className="content-grid">
         <GateVerdict ctx={ctx} />
-        <SuanRotFaiPm25Widget today={today} />
         <PhaseStrip ctx={ctx} data={data} />
         <GateStepper steps={gateSteps} className="span-12" />
         <PlanTrajectoryChart points={trajectory} className="span-7" />
