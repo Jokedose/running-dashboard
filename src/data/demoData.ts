@@ -762,7 +762,7 @@ function buildDemoBody(today: string): BodyComposition[] {
       fat_free_mass_kg: e.ffm,
       bmr_kcal: e.bmr,
       body_age: e.age,
-      source: "scale-ocr",
+      source: "manual",
     };
   });
 }

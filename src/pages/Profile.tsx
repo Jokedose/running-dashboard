@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Activity, Droplet, Flame, Scale, Upload } from "lucide-react";
+import { useState } from "react";
+import { Activity, Droplet, Flame, Scale } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ChartTooltip, chartAxis, chartColors, chartGrid, chartMargin } from "../components/ChartKit";
 import { DynamicBodyTargetsCard } from "../components/DynamicBodyTargetsCard";
@@ -98,7 +98,7 @@ function weightProjection(rows: BodyComposition[], raceDay: string | null) {
   return { perWeek, raceWeight, reachDate };
 }
 
-export function Profile({ data, onSaved }: { data: DashboardData; onSaved: () => void }) {
+export function Profile({ data, onSaved, readOnly = false }: { data: DashboardData; onSaved: () => void; readOnly?: boolean }) {
   const rows = data.body;
   const latest = rows[rows.length - 1] ?? null;
   const raceDay = resolveCurrentRaceGoal(data.raceGoals, todayIso())?.race_date ?? null;
@@ -108,15 +108,10 @@ export function Profile({ data, onSaved }: { data: DashboardData; onSaved: () =>
   const unversionedRuns = unversionedCount(data.runs);
   const milestones = guideMilestones(raceDay);
   const [showForm, setShowForm] = useState(false);
-  // A review list — one entry per measurement. Manual entry seeds a single
-  // blank row; uploading images appends one row per successfully-read image.
+  // รายการแถวที่รอตรวจสอบก่อนบันทึกน้ำหนักและองค์ประกอบร่างกาย
   const [entries, setEntries] = useState<Record<string, string>[]>([]);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [ocrErr, setOcrErr] = useState<string | null>(null);
-  const [ocrBusy, setOcrBusy] = useState(false);
-  const [ocrProgress, setOcrProgress] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const today = todayIso;
   const blankEntry = () => ({ measured_date: today() });
@@ -165,68 +160,6 @@ export function Profile({ data, onSaved }: { data: DashboardData; onSaved: () =>
     return { color: "#7a5300", text: "ช้ากว่าเป้า — อาจถึง 63 kg หลังวันแข่ง" };
   })();
 
-  async function ocrOne(file: File): Promise<Record<string, string>> {
-    const base64 = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-    const { data: sessionData } = await supabase.auth.getSession();
-    const token = sessionData.session?.access_token;
-    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ocr-body-composition`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ image: base64, mediaType: file.type || "image/jpeg" }),
-    });
-    const out = await res.json();
-    if (!res.ok || out.error) {
-      // Surface the Claude API status + detail (e.g. 400 bad image) so the
-      // modal shows something actionable instead of failing silently.
-      const detail = typeof out.detail === "string" ? out.detail.slice(0, 300) : "";
-      throw new Error([out.error ?? `OCR failed (${res.status})`, detail].filter(Boolean).join(" — "));
-    }
-    const parsed = out.data as Record<string, number | string>;
-    // Use the date OCR read from the image (top of the screenshot, DD/MM/YYYY →
-    // YYYY-MM-DD). Fall back to today only when it's missing or malformed. The
-    // user can still edit it before saving.
-    const ocrDate = typeof parsed.measured_date === "string" ? parsed.measured_date.trim() : "";
-    const entry: Record<string, string> = {
-      measured_date: /^\d{4}-\d{2}-\d{2}$/.test(ocrDate) ? ocrDate : today(),
-    };
-    for (const [k, v] of Object.entries(parsed)) {
-      if (k === "measured_date") continue;
-      if (v != null && v !== "") entry[k] = String(v);
-    }
-    return entry;
-  }
-
-  async function onUpload(files: File[]) {
-    if (files.length === 0) return;
-    setOcrBusy(true);
-    setOcrErr(null);
-    const parsed: Record<string, string>[] = [];
-    const failed: string[] = [];
-    for (let i = 0; i < files.length; i++) {
-      setOcrProgress(files.length > 1 ? `กำลังอ่านรูป ${i + 1}/${files.length}...` : "กำลังอ่านรูป...");
-      try {
-        parsed.push(await ocrOne(files[i]));
-      } catch (e) {
-        failed.push(`${files[i].name || `รูปที่ ${i + 1}`}: ${e instanceof Error ? e.message : "OCR error"}`);
-      }
-    }
-    setOcrProgress(null);
-    setOcrBusy(false);
-    if (parsed.length > 0) {
-      // Append the newly-read rows to whatever is already in the review list,
-      // sorted by date so the list reads chronologically.
-      setEntries((prev) => [...prev, ...parsed].sort((a, b) => (a.measured_date ?? "").localeCompare(b.measured_date ?? "")));
-      setShowForm(true);
-    }
-    if (failed.length > 0) setOcrErr(`อ่านไม่สำเร็จ ${failed.length} รูป:\n${failed.join("\n")}`);
-  }
-
   function updateEntry(idx: number, key: string, value: string) {
     setEntries((prev) => prev.map((e, i) => (i === idx ? { ...e, [key]: value } : e)));
   }
@@ -250,15 +183,17 @@ export function Profile({ data, onSaved }: { data: DashboardData; onSaved: () =>
       setSaving(false);
       return;
     }
-    const payloads = rowsToSave.map((entry) => {
+    const byDate = new Map<string, Record<string, unknown>>();
+    for (const entry of rowsToSave) {
       const payload: Record<string, unknown> = { user_id: uid, source: "manual" };
       for (const f of FIELD_DEFS) {
         const v = entry[f.key];
         if (v == null || v === "") continue;
         payload[f.key] = f.key === "measured_date" ? v : Number(v);
       }
-      return payload;
-    });
+      byDate.set(String(entry.measured_date), payload);
+    }
+    const payloads = [...byDate.values()];
     const { error } = await supabase.from("body_composition").upsert(payloads, { onConflict: "user_id,measured_date" });
     if (error) {
       setErr(error.message);
@@ -274,33 +209,6 @@ export function Profile({ data, onSaved }: { data: DashboardData; onSaved: () =>
   return (
     <section className="page-stack">
       <PageSummary summary={summary} />
-      {ocrErr && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setOcrErr(null)}
-          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 16 }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", borderRadius: 8, padding: 20, maxWidth: 420, width: "100%", boxShadow: "0 12px 40px rgba(0,0,0,0.25)" }}
-          >
-            <h3 style={{ margin: "0 0 8px", fontSize: 16, color: "#9d1c37" }}>อ่านรูปไม่สำเร็จ</h3>
-            <p style={{ margin: "0 0 16px", fontSize: 13, color: "var(--color-ink)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{ocrErr}</p>
-            <p style={{ margin: "0 0 16px", fontSize: 12, color: "var(--color-muted)" }}>ลองถ่ายรูปให้ชัดขึ้น/ครอปเฉพาะตาราง หรือกรอกค่าเองได้</p>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => { setOcrErr(null); fileRef.current?.click(); }}
-                style={{ minHeight: 36, padding: "0 14px", background: "transparent", color: "var(--color-ink)", border: "1px solid var(--color-line)" }}
-              >
-                ลองใหม่
-              </button>
-              <button type="button" onClick={() => setOcrErr(null)} style={{ minHeight: 36, padding: "0 16px" }}>ปิด</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <div className="metric-grid">
         <MetricCard label="น้ำหนัก" value={latest?.weight_kg == null ? "-" : `${latest.weight_kg} kg`} detail={delta(rows, "weight_kg") ?? `เป้า ${TARGET_WEIGHT} kg`} icon={Scale} />
@@ -329,19 +237,28 @@ export function Profile({ data, onSaved }: { data: DashboardData; onSaved: () =>
           subtitle={`เส้นทึบ = น้ำหนักจริง · เส้นประเขียว = เส้นแนะนำ (คงน้ำหนักช่วงแข่ง ก.ค. แล้วค่อยลดไป ${TARGET_WEIGHT} kg ธ.ค.)`}
           className="span-12"
           action={
-            <div style={{ display: "flex", gap: 8 }}>
-              <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { const fs = Array.from(e.target.files ?? []); if (fs.length) onUpload(fs); e.target.value = ""; }} />
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={ocrBusy} style={{ minHeight: 32, padding: "0 12px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <Upload size={14} />{ocrBusy ? (ocrProgress ?? "กำลังอ่านรูป...") : "อัปโหลดรูป"}
+            readOnly ? undefined : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (showForm) {
+                    setShowForm(false);
+                  } else {
+                    setEntries((prev) => (prev.length ? prev : [blankEntry()]));
+                    setShowForm(true);
+                  }
+                }}
+                style={{ minHeight: 32, padding: "0 12px", fontSize: 13, background: "transparent", color: "var(--color-ink)", border: "1px solid var(--color-line)" }}
+              >
+                {showForm ? "ปิด" : "กรอกเอง"}
               </button>
-              <button type="button" onClick={() => { if (showForm) { setShowForm(false); } else { setEntries((prev) => (prev.length ? prev : [blankEntry()])); setShowForm(true); } }} style={{ minHeight: 32, padding: "0 12px", fontSize: 13, background: "transparent", color: "var(--color-ink)", border: "1px solid var(--color-line)" }}>{showForm ? "ปิด" : "กรอกเอง"}</button>
-            </div>
+            )
           }
         >
           {showForm && (
             <div style={{ marginBottom: 16, padding: 14, border: "1px solid var(--color-line)", borderRadius: 6, background: "var(--color-nav)" }}>
               <p style={{ fontSize: 12, color: "var(--color-muted)", margin: "0 0 10px" }}>
-                ตรวจค่าที่อ่านจากรูปก่อนบันทึก — แก้ตรงไหนก็ได้ · อัปโหลดหลายรูปพร้อมกันได้ ({entries.length} รายการ)
+                กรอกค่าน้ำหนักและองค์ประกอบร่างกายก่อนบันทึก — เพิ่มหลายวันพร้อมกันได้ ({entries.length} รายการ)
               </p>
               {entries.map((entry, idx) => (
                 <div key={idx} style={{ marginBottom: 12, padding: 12, border: "1px solid var(--color-line)", borderRadius: 6, background: "var(--color-panel)" }}>

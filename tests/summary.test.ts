@@ -396,9 +396,9 @@ describe("bodySummary", () => {
     expect(bodySummary({ ...base, weightKg: 73.5 }).tone).toBe("warn");
   });
 
-  test("ยังไม่มีผลชั่ง ก็ชวนให้อัปโหลดรูปแทนการโชว์ขีด", () => {
+  test("ยังไม่มีผลชั่ง ก็ชวนให้กรอกค่าเริ่มต้นแทนการโชว์ขีด", () => {
     const summary = bodySummary({ ...base, entryCount: 0, weightKg: null });
     expect(summary.tone).toBe("neutral");
-    expect(summary.detail).toContain("OCR");
+    expect(summary.detail).toContain("กรอกเอง");
   });
 });

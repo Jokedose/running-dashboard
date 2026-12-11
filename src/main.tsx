@@ -320,7 +320,7 @@ function App() {
           {activeTab === "strength" ? (
             <Strength data={activeData} />
           ) : activeTab === "profile" ? (
-            <Profile data={activeData} onSaved={isDemo ? () => {} : fetchData} />
+            <Profile data={activeData} onSaved={isDemo ? () => {} : fetchData} readOnly={isDemo} />
           ) : (
             <Injury data={activeData} />
           )}
