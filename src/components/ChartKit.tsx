@@ -52,28 +52,47 @@ type ChartTooltipEntry = {
   dataKey?: string | number;
   name?: ReactNode;
   value?: ReactNode;
+  payload?: unknown;
 };
+
+type ChartTooltipProps = React.ComponentProps<typeof Tooltip>;
 
 type ChartTooltipContentProps = {
   active?: boolean;
   label?: ReactNode;
   payload?: ChartTooltipEntry[];
+  formatter?: ChartTooltipProps["formatter"];
+  labelFormatter?: ChartTooltipProps["labelFormatter"];
 };
 
-function ChartTooltipContent({ active, payload, label }: ChartTooltipContentProps) {
+function ChartTooltipContent({ active, payload, label, formatter, labelFormatter }: ChartTooltipContentProps) {
   if (!active || !payload?.length) return null;
+
+  const visible = payload.filter((entry) => entry.value != null);
+  if (!visible.length) return null;
+
+  const formattedLabel = labelFormatter ? labelFormatter(label, visible as never) : label;
 
   return (
     <div className="chart-tooltip">
-      {label && <strong>{label}</strong>}
-      {payload
-        .filter((entry) => entry.value != null)
-        .map((entry) => (
-          <span key={`${entry.name}-${entry.dataKey}`}>
+      {formattedLabel != null && formattedLabel !== "" && <strong>{formattedLabel}</strong>}
+      {visible.map((entry, idx) => {
+        const rawOut = formatter
+          ? formatter(entry.value as never, entry.name as never, entry as never, idx, visible as never)
+          : undefined;
+        const [displayValue, displayName] = Array.isArray(rawOut)
+          ? [rawOut[0], rawOut[1] ?? entry.name]
+          : rawOut !== undefined
+          ? [rawOut, entry.name]
+          : [formatTooltipValue(entry.value), entry.name];
+        return (
+          <span key={`${entry.name}-${entry.dataKey}-${idx}`}>
             <i style={{ background: entry.color ?? chartColors.muted }} />
-            {entry.name}: {formatTooltipValue(entry.value)}
+            {displayName != null && displayName !== "" ? `${displayName}: ` : ""}
+            {displayValue}
           </span>
-        ))}
+        );
+      })}
     </div>
   );
 }
@@ -83,8 +102,12 @@ function formatTooltipValue(value: ReactNode) {
   return value;
 }
 
-type ChartTooltipProps = React.ComponentProps<typeof Tooltip>;
-
-export function ChartTooltip(props: Omit<ChartTooltipProps, "content">) {
-  return <Tooltip cursor={{ stroke: chartColors.grid, strokeWidth: 1 }} content={<ChartTooltipContent />} {...props} />;
+export function ChartTooltip({ formatter, labelFormatter, ...props }: Omit<ChartTooltipProps, "content">) {
+  return (
+    <Tooltip
+      cursor={{ stroke: chartColors.grid, strokeWidth: 1 }}
+      content={<ChartTooltipContent formatter={formatter} labelFormatter={labelFormatter} />}
+      {...props}
+    />
+  );
 }

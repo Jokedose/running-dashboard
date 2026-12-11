@@ -98,6 +98,25 @@ function consecutiveConsistentWeeks(runs: RunLog[], today: string): number {
   return streak;
 }
 
+function gate2AerobicMinutes(run: DashboardData["runs"][number]): { displayMin: number; achieved: boolean } {
+  const durationMin = run.duration_min ?? 0;
+  const laps = run.laps;
+  if (laps && laps.length >= 3) {
+    const isWalkLap = (l: (typeof laps)[number]) =>
+      l.elapsed_s <= 660 && (l.cadence_spm == null || l.cadence_spm < 140);
+    const hasHead = isWalkLap(laps[0]);
+    const hasTail = isWalkLap(laps[laps.length - 1]);
+    if (hasHead || hasTail) {
+      const start = hasHead ? 1 : 0;
+      const end = hasTail ? laps.length - 1 : laps.length;
+      const mainMin = laps.slice(start, end).reduce((sum, l) => sum + l.elapsed_s, 0) / 60;
+      return { displayMin: mainMin, achieved: mainMin >= 60 };
+    }
+  }
+  // ไม่มี structural WU/CD lap -> เทียบ >= 70 นาที (เผื่อ WU 5 + CD 5 นอกช่วง main)
+  return { displayMin: durationMin, achieved: durationMin >= 70 };
+}
+
 /**
  * สร้างสถานะ 5 progression gates สู่ 21.1K
  */
@@ -130,11 +149,15 @@ export function buildGateSteps(data: DashboardData, today: string = todayIso()):
 
   const runsLast60 = data.runs.filter((run) => {
     if (!run.run_date || run.duration_min == null) return false;
+    const kind = classifySession(run.session_type);
+    if (kind !== "easy" && kind !== "long" && kind !== "recovery") return false;
+    if (run.z2_percent != null && run.z2_percent < 75) return false;
     const d = diffDays(run.run_date, today);
     return d >= 0 && d <= 60;
   });
-  const longestMin60 = runsLast60.length ? Math.max(...runsLast60.map((r) => r.duration_min as number)) : 0;
-  const long60Done = longestMin60 >= 60;
+  const evaluatedLast60 = runsLast60.map(gate2AerobicMinutes);
+  const longestMin60 = evaluatedLast60.length ? Math.max(...evaluatedLast60.map((item) => item.displayMin)) : 0;
+  const long60Done = evaluatedLast60.some((item) => item.achieved);
 
   const runsLast90 = data.runs.filter((run) => {
     if (!run.run_date || run.distance_km == null) return false;

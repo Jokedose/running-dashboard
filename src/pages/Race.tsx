@@ -26,16 +26,32 @@ import { km, pace, percent, raceTime, sessionLabel, shortDate } from "../utils/f
 import { classifySession, isSteadyAerobic } from "../utils/session";
 import { thaiText } from "../utils/thaiText";
 
-// แปลง "M:SS" (แผน pacing_splits) เป็นวินาที เพื่อเทียบกับ lap.pace_s / lap จริง
-function parsePlanClock(text: string): number | null {
-  const parts = text.split(":").map(Number);
-  if (parts.length !== 2 || parts.some((n) => Number.isNaN(n))) return null;
-  return parts[0] * 60 + parts[1];
+// แปลง "M:SS" หรือ "H:MM:SS" (แผน pacing_splits) เป็นวินาที เพื่อเทียบกับ lap.pace_s / lap จริง
+export function parsePlanClock(text: string): number | null {
+  const parts = text.trim().split(":").map(Number);
+  if (parts.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  return null;
 }
 
-function clockLabel(totalSeconds: number): string {
-  const s = Math.round(totalSeconds);
+export function clockLabel(totalSeconds: number): string {
+  const s = Math.max(0, Math.round(totalSeconds));
+  if (s >= 3600) {
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  }
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+export function goalDistanceKm(goal: { race_slug?: string | null; race_name?: string | null; tags?: string[] | null } | null | undefined): number {
+  if (!goal) return 10;
+  const hay = `${goal.race_slug ?? ""} ${goal.race_name ?? ""} ${(goal.tags ?? []).join(" ")}`.toLowerCase();
+  if (/21(?:\.1)?k|half/.test(hay)) return 21.0975;
+  if (/\b5k\b/.test(hay)) return 5;
+  return 10;
 }
 
 // ผล lap จริงต่อ กม. — ใช้เฉพาะ auto-lap ที่ยาว ~1km (ตัด lap สุดท้าย/บางส่วนทิ้ง)
@@ -234,7 +250,7 @@ function chartProjection(points: ActualProjectionPoint[], raceDate: string, targ
   }));
   rows.push({
     date: raceDate,
-    label: raceDate.slice(5).replace("-", "/"),
+    label: shortDate(raceDate),
     session: "เป้าวันแข่ง",
     distance: 10,
     actual: null,
@@ -467,7 +483,9 @@ export function Race({ data }: { data: DashboardData }) {
   const forecastDelta = forecast == null || targetMinutes == null ? null : forecast - targetMinutes;
   const corosDelta = coros10k == null || targetMinutes == null ? null : coros10k - targetMinutes;
   const latestGap = latestPoint && latestExpected != null ? latestPoint.actual - latestExpected : null;
-  const targetPaceSec = targetMinutes != null ? (targetMinutes * 60) / 10 : null;
+  const raceDistKm = goalDistanceKm(currentGoal);
+  const is10kGoal = Math.abs(raceDistKm - 10) < 0.5;
+  const targetPaceSec = targetMinutes != null ? (targetMinutes * 60) / raceDistKm : null;
   void bestPoint;
 
   if (!data.races.length && !currentGoal) {
@@ -636,7 +654,7 @@ export function Race({ data }: { data: DashboardData }) {
               {currentGoal.cutoff_min != null && (
                 <div className="chip-row">
                   <span>
-                    Cutoff {raceTime(currentGoal.cutoff_min)} (เพซเฉลี่ย ~{pace((currentGoal.cutoff_min * 60) / 10)}) — เส้นตัดตัว ไม่ใช่เป้า
+                    Cutoff {raceTime(currentGoal.cutoff_min)} (เพซเฉลี่ย ~{pace((currentGoal.cutoff_min * 60) / raceDistKm)}) — เส้นตัดตัว ไม่ใช่เป้า
                   </span>
                 </div>
               )}
@@ -644,7 +662,7 @@ export function Race({ data }: { data: DashboardData }) {
           </Panel>
         )}
 
-        {targetMinutes != null && raceDate != null && (
+        {is10kGoal && targetMinutes != null && raceDate != null && (
           <Panel
             title={`10K goal chart · ${currentGoal?.race_name ?? "-"}`}
             subtitle="เปรียบเทียบสถานะจริงกับเส้นพัฒนาที่ควรเป็นจนถึงวันแข่ง"
@@ -793,12 +811,15 @@ export function Race({ data }: { data: DashboardData }) {
           </div>
         </Panel>
 
-        {/* ── Feature 2: Interactive Race Pacing & Weather Drift Engine ── */}
-        <RaceEngine
-          targetAMinutes={targetMinutes ?? 80}
-          cutoffMinutes={cutoffMinutes ?? 110}
-          gate82Minutes={currentGoal?.race_slug.includes("disney") ? 90 : 95}
-        />
+        {/* ── Feature 2: Interactive Race Pacing & Weather Drift Engine (10K เท่านั้น) ── */}
+        {is10kGoal && (
+          <RaceEngine
+            key={currentGoal?.race_slug ?? "default"}
+            targetAMinutes={targetMinutes ?? 80}
+            cutoffMinutes={cutoffMinutes ?? 110}
+            gate82Minutes={currentGoal?.race_slug.includes("disney") ? 90 : 95}
+          />
+        )}
 
         {/* ── Interactive Weight × Pace 21.1K Simulator ── */}
         <WeightPaceSimulator currentWeightKg={bodyTargets.weightKg} className="span-12" />

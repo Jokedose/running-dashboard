@@ -12,7 +12,7 @@ const DEFAULT_BASE_PACE_SEC = 600; // 10:00/km
 
 function initialTargetWeight(currentWeightKg: number | null | undefined): number {
   if (currentWeightKg != null && Number.isFinite(currentWeightKg) && currentWeightKg < 68) {
-    return Math.min(MAX_TARGET_WEIGHT, Math.max(MIN_TARGET_WEIGHT, Math.round(currentWeightKg * 2) / 2));
+    return Math.round(currentWeightKg * 2) / 2;
   }
   return 68;
 }
@@ -28,7 +28,12 @@ export function WeightPaceSimulator({
     currentWeightKg != null && Number.isFinite(currentWeightKg) ? currentWeightKg : 74.6;
   const hasRealWeight = currentWeightKg != null && Number.isFinite(currentWeightKg);
 
-  const [targetWeightKg, setTargetWeightKg] = useState<number>(() => initialTargetWeight(currentWeightKg));
+  const sliderMin = Math.min(MIN_TARGET_WEIGHT, Math.floor(baselineWeight));
+  const sliderMax = Math.max(MAX_TARGET_WEIGHT, Math.ceil(baselineWeight));
+  const defaultTarget = Math.min(sliderMax, Math.max(sliderMin, initialTargetWeight(currentWeightKg)));
+
+  const [userTargetWeight, setUserTargetWeight] = useState<number | null>(null);
+  const targetWeightKg = userTargetWeight == null ? defaultTarget : Math.min(sliderMax, Math.max(sliderMin, userTargetWeight));
   const [basePaceSec, setBasePaceSec] = useState<number>(DEFAULT_BASE_PACE_SEC);
 
   const sim = simulateHalfMarathon({
@@ -71,16 +76,16 @@ export function WeightPaceSimulator({
               id="sim-target-weight"
               className="sim-range"
               type="range"
-              min={MIN_TARGET_WEIGHT}
-              max={MAX_TARGET_WEIGHT}
+              min={sliderMin}
+              max={sliderMax}
               step={0.5}
               value={targetWeightKg}
-              onChange={(e) => setTargetWeightKg(Number(e.target.value))}
+              onChange={(e) => setUserTargetWeight(Number(e.target.value))}
             />
             <div className="sim-scale-labels">
-              <span>63 kg</span>
+              <span>{sliderMin} kg</span>
               <span>68 kg</span>
-              <span>75 kg</span>
+              <span>{sliderMax} kg</span>
             </div>
           </div>
 

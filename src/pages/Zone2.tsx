@@ -180,14 +180,16 @@ export function Zone2({ data }: { data: DashboardData }) {
                   <XAxis dataKey="date" {...chartAxis} />
                   <YAxis domain={["auto", "auto"]} {...chartAxis} />
                   <ChartTooltip
-                    formatter={(value, name) => [
+                    formatter={(value, name, item) => [
                       Number(value).toFixed(2),
-                      name === "efRolling" ? "เฉลี่ย 4 ครั้ง" : "EF รายครั้ง",
+                      (item as { dataKey?: string } | undefined)?.dataKey === "efRolling" || name === "เฉลี่ย 4 ครั้ง"
+                        ? "เฉลี่ย 4 ครั้ง"
+                        : "EF รายครั้ง",
                     ]}
                     labelFormatter={(label, payload) => {
-                      const pt = payload?.[0]?.payload as { paceSecPerKm?: number; avgHrBpm?: number } | undefined;
+                      const pt = payload?.[0]?.payload as { paceSecPerKm?: number; avgHrBpm?: number; includesWalkWuCd?: boolean } | undefined;
                       if (!pt?.paceSecPerKm || !pt?.avgHrBpm) return String(label);
-                      return `${label} · ${pace(pt.paceSecPerKm)} @ ${pt.avgHrBpm} bpm`;
+                      return `${label} · ${pace(pt.paceSecPerKm)} @ ${pt.avgHrBpm} bpm${pt.includesWalkWuCd ? " (รวม WU/CD)" : " (ช่วง Main)"}`;
                     }}
                   />
                   <ReferenceLine
@@ -220,6 +222,9 @@ export function Zone2({ data }: { data: DashboardData }) {
                   />
                 </ComposedChart>
               </ResponsiveContainer>
+              <p className="chart-note">
+                หากไฟล์มี lap แยก WU/CD ระบบจะคำนวณเฉพาะช่วง Main ให้เทียบหมุด 10:00/km ({efTrend.milestone10MinEf.toFixed(2)}) ได้ตรงความฟิตจริง ส่วนไฟล์ auto-lap จะใช้ค่าเฉลี่ยรวมทั้ง session (มี WU/CD ปนเล็กน้อย)
+              </p>
             </>
           )}
         </Panel>

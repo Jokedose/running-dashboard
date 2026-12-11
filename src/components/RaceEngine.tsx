@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Flame, Gauge, ShieldAlert, ShieldCheck, SunMedium, Thermometer, Timer } from "lucide-react";
 import { pace, raceTime } from "../utils/format";
 import { Panel } from "./Panel";
@@ -37,6 +37,10 @@ export function RaceEngine({
   const [targetMin, setTargetMin] = useState<number>(targetAMinutes);
   const [temperature, setTemperature] = useState<number>(28); // °C
   const [humidity, setHumidity] = useState<number>(75); // %
+
+  useEffect(() => {
+    setTargetMin(targetAMinutes);
+  }, [targetAMinutes]);
 
   // Calculate Pacing Splits based on strategy
   const targetSec = targetMin * 60;

@@ -29,6 +29,15 @@ function statusLabel(status: StrengthPlan["status"]) {
   return "ตามแผน";
 }
 
+export function shortStrengthLabel(sessionType: string | null | undefined): string {
+  const text = (sessionType ?? "-").trim();
+  const microMatch = text.match(/^micro-strength(?:\s*(?:ชุด|set)\s*([a-z0-9]+))?/i);
+  if (microMatch) {
+    return microMatch[1] ? `Micro ${microMatch[1].toUpperCase()}` : "Micro";
+  }
+  return text.slice(0, 11);
+}
+
 // planned_moves / actual_moves เขียนเป็นข้อความเดียว คั่นแต่ละท่าด้วย " · "
 function splitMoves(value: string | null | undefined): string[] {
   if (!value) return [];
@@ -87,9 +96,10 @@ export function StrengthCalendar({ plans, daily }: { plans: StrengthPlan[]; dail
   const monthPrefix = `${navYear}-${String(navMonth).padStart(2, "0")}`;
   const adherence = useMemo(() => {
     const rows = plans.filter((p) => p.plan_date.startsWith(monthPrefix));
-    const done = rows.filter((p) => p.status === "done").length;
-    return { done, total: rows.length };
-  }, [plans, monthPrefix]);
+    const dueRows = rows.filter((p) => p.plan_date <= today || p.status === "done" || p.status === "skipped");
+    const done = dueRows.filter((p) => p.status === "done").length;
+    return { done, dueTotal: dueRows.length, plannedTotal: rows.length };
+  }, [plans, monthPrefix, today]);
 
   return (
     <div className="cal-sub">
@@ -108,8 +118,16 @@ export function StrengthCalendar({ plans, daily }: { plans: StrengthPlan[]; dail
       </div>
 
       <p className="cal-adherence">
-        {adherence.total > 0
-          ? <>ทำแล้ว <strong>{adherence.done}/{adherence.total}</strong> เดือนนี้ ({Math.round((adherence.done / adherence.total) * 100)}%)</>
+        {adherence.dueTotal > 0
+          ? (
+            <>
+              ทำแล้ว <strong>{adherence.done}/{adherence.dueTotal}</strong> ที่ถึงกำหนด (
+              {Math.round((adherence.done / adherence.dueTotal) * 100)}%)
+              {adherence.plannedTotal > adherence.dueTotal ? ` · ทั้งเดือน ${adherence.plannedTotal} ครั้ง` : ""}
+            </>
+          )
+          : adherence.plannedTotal > 0
+          ? `วางแผนเดือนนี้ไว้ ${adherence.plannedTotal} ครั้ง (ยังไม่ถึงกำหนด)`
           : "ยังไม่มีแผนเดือนนี้"}
       </p>
 
@@ -171,7 +189,7 @@ function StrengthDayCell({ dd, isToday, isPast, onSelect }: {
           return (
             <div key={p.id} className="cal-chip" style={{ background: c.bg, borderLeftColor: c.border }}>
               <span className="cal-chip-dot" style={{ color: dot.color }}>{dot.char}</span>
-              <span className="cal-chip-text" style={{ color: c.text }}>{(p.session_type ?? "-").slice(0, 11)}</span>
+              <span className="cal-chip-text" style={{ color: c.text }}>{shortStrengthLabel(p.session_type)}</span>
             </div>
           );
         })}
