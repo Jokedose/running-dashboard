@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, AlertTriangle, CalendarDays, CalendarRange, CheckCircle2, Clock3, Mountain, X } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ChartGradientDefs, ChartTooltip, chartAxis, chartColors, chartGrid, chartMargin } from "../components/ChartKit";
@@ -504,12 +504,19 @@ const ENERGY_HASH_RE = /^#\/?(?:analytics\/)?energy\/?$/i;
 
 export function Reports({ data }: { data: DashboardData }) {
   // ลิงก์เก่า #/energy เคยเป็นหน้าเดี่ยว — คนที่กดมาคาดหวังเห็นพลังงาน ไม่ใช่รายสัปดาห์
+  const wasEnergyRef = useRef(ENERGY_HASH_RE.test(window.location.hash));
   const [mode, setMode] = useState<ReportMode>(() =>
-    ENERGY_HASH_RE.test(window.location.hash) ? "energy" : "week",
+    wasEnergyRef.current ? "energy" : "week",
   );
   useEffect(() => {
     const onHash = () => {
-      if (ENERGY_HASH_RE.test(window.location.hash)) setMode("energy");
+      const isEnergy = ENERGY_HASH_RE.test(window.location.hash);
+      if (isEnergy) {
+        setMode("energy");
+      } else if (wasEnergyRef.current) {
+        setMode("week");
+      }
+      wasEnergyRef.current = isEnergy;
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);

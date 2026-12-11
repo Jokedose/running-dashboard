@@ -1,4 +1,4 @@
-import type { RunLog } from "../types";
+import type { RunLap, RunLog } from "../types";
 import { shortDate } from "./format";
 import { classifySession } from "./session";
 
@@ -9,6 +9,7 @@ export type EfPoint = {
   efRolling: number;
   paceSecPerKm: number;
   avgHrBpm: number;
+  includesWalkWuCd: boolean;
 };
 
 export type EfTrendSummary = {
@@ -29,6 +30,40 @@ export function computeEf(paceSecPerKm: number | null | undefined, avgHrBpm: num
 }
 
 /**
+ * แยกช่วง Main ออกจาก walk WU/CD เมื่อไฟล์มี structural laps ที่เดินช่วงหัว/ท้าย
+ * เพื่อไม่ให้ช่วงเดิน 10 นาทีดึง EF ของวันวิ่งสั้นลงเกินจริงเทียบกับวันวิ่งยาว
+ */
+function extractMainMetrics(run: RunLog): { paceSecPerKm: number | null; avgHrBpm: number | null; includesWalkWuCd: boolean } {
+  const laps = run.laps;
+  if (laps && laps.length >= 3) {
+    const isWalkLap = (lap: RunLap) => lap.elapsed_s <= 660 && lap.cadence_spm != null && lap.cadence_spm < 140;
+    const hasHead = isWalkLap(laps[0]);
+    const hasTail = isWalkLap(laps[laps.length - 1]);
+    if (hasHead || hasTail) {
+      const start = hasHead ? 1 : 0;
+      const end = hasTail ? laps.length - 1 : laps.length;
+      const mainLaps = laps.slice(start, end);
+      const totalSec = mainLaps.reduce((s, l) => s + l.elapsed_s, 0);
+      const totalDist = mainLaps.reduce((s, l) => s + (l.distance_km ?? 0), 0);
+      const hrWeighted = mainLaps.reduce((s, l) => s + (l.avg_hr != null ? l.avg_hr * l.elapsed_s : 0), 0);
+      const hrSec = mainLaps.reduce((s, l) => s + (l.avg_hr != null ? l.elapsed_s : 0), 0);
+      if (totalSec > 0 && totalDist > 0 && hrSec > 0) {
+        return {
+          paceSecPerKm: Math.round(totalSec / totalDist),
+          avgHrBpm: Math.round((hrWeighted / hrSec) * 10) / 10,
+          includesWalkWuCd: false,
+        };
+      }
+    }
+  }
+  return {
+    paceSecPerKm: run.pace_sec_per_km,
+    avgHrBpm: run.avg_hr_bpm,
+    includesWalkWuCd: true,
+  };
+}
+
+/**
  * สร้างชุดข้อมูล Aerobic Efficiency (EF) สำหรับวัน Easy + Long run
  * พร้อมค่าเฉลี่ยเคลื่อนที่ 4 ครั้งล่าสุด (rolling 4) เพื่อตัด noise จากอากาศร้อน/ความล้ารายวัน
  */
@@ -44,14 +79,16 @@ export function buildEfTrend(runs: RunLog[], limit = 24, windowSize = 4): EfTren
 
   const rawPoints = aerobic
     .map((r) => {
-      const ef = computeEf(r.pace_sec_per_km, r.avg_hr_bpm);
-      if (ef == null) return null;
+      const metrics = extractMainMetrics(r);
+      const ef = computeEf(metrics.paceSecPerKm, metrics.avgHrBpm);
+      if (ef == null || metrics.paceSecPerKm == null || metrics.avgHrBpm == null) return null;
       return {
         runDate: r.run_date,
         date: shortDate(r.run_date),
         ef,
-        paceSecPerKm: r.pace_sec_per_km!,
-        avgHrBpm: r.avg_hr_bpm!,
+        paceSecPerKm: metrics.paceSecPerKm,
+        avgHrBpm: metrics.avgHrBpm,
+        includesWalkWuCd: metrics.includesWalkWuCd,
       };
     })
     .filter((p): p is NonNullable<typeof p> => p != null);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CheckCircle2, Clock, Flag, Zap } from "lucide-react";
 import { Panel } from "./Panel";
 import { ProgressBar } from "./ProgressBar";
@@ -71,12 +71,28 @@ function buildMilestones(data: DashboardData, today: string): MilestoneItem[] {
   return [...phaseItems, ...raceItems].sort((a, b) => a.targetDate.localeCompare(b.targetDate));
 }
 
+function statusBadgeFor(item: MilestoneItem, effectiveStatus: MilestoneStatus): string {
+  if (!item.id.startsWith("phase-")) return item.metricBadge;
+  if (effectiveStatus === "done") return "✓ Completed";
+  if (effectiveStatus === "in-progress") return "⚡ In progress";
+  return item.metricBadge.startsWith("🔒") ? item.metricBadge : `🔒 ${item.targetDate}`;
+}
+
 export function MilestoneRoadmap({ data, today }: { data: DashboardData; today: string }) {
-  const initial = buildMilestones(data, today);
-  const [milestones, setMilestones] = useState<MilestoneItem[]>(initial);
+  const baseMilestones = useMemo(() => buildMilestones(data, today), [data, today]);
+  const [overrides, setOverrides] = useState<Record<string, MilestoneStatus>>({});
   const [selectedPhase, setSelectedPhase] = useState<string>("all");
 
-  if (initial.length === 0) {
+  const milestones = useMemo(
+    () =>
+      baseMilestones.map((m) => {
+        const eff = overrides[m.id] ?? m.status;
+        return eff === m.status ? m : { ...m, status: eff, metricBadge: statusBadgeFor(m, eff) };
+      }),
+    [baseMilestones, overrides],
+  );
+
+  if (milestones.length === 0) {
     return (
       <Panel title="🎯 Milestone Roadmap" subtitle="ยังไม่มีข้อมูล training phase หรือ race goal" className="span-12">
         <p className="chart-note">เพิ่มไฟล์ schedule/goal ใน running-results แล้ว sync เพื่อดูเส้นทางสู่วันแข่ง</p>
@@ -86,20 +102,20 @@ export function MilestoneRoadmap({ data, today }: { data: DashboardData; today: 
 
   // ลำดับ pill ตามลำดับวันที่ปรากฏครั้งแรก แทนที่ list phase ตายตัวเดิม
   const phases = ["all", ...[...new Map(milestones.map((m) => [m.phase, m])).values()].map((m) => m.phase)];
+  const activePhase = phases.includes(selectedPhase) ? selectedPhase : "all";
 
-  const filtered = selectedPhase === "all" ? milestones : milestones.filter((m) => m.phase === selectedPhase);
+  const filtered = activePhase === "all" ? milestones : milestones.filter((m) => m.phase === activePhase);
   const doneCount = milestones.filter((m) => m.status === "done").length;
   const nextRace = [...data.raceGoals].sort((a, b) => a.race_date.localeCompare(b.race_date)).find((g) => g.race_date >= today);
   const roadmapLabel = nextRace ? raceShortLabel(nextRace) ?? nextRace.race_name ?? "วันแข่ง" : "วันแข่ง";
 
   const toggleStatus = (id: string) => {
-    setMilestones((prev) =>
-      prev.map((m) => {
-        if (m.id !== id) return m;
-        const nextStatus: MilestoneStatus = m.status === "done" ? "upcoming" : m.status === "upcoming" ? "in-progress" : "done";
-        return { ...m, status: nextStatus };
-      })
-    );
+    setOverrides((prev) => {
+      const base = baseMilestones.find((m) => m.id === id);
+      const curr = prev[id] ?? base?.status ?? "upcoming";
+      const nextStatus: MilestoneStatus = curr === "done" ? "upcoming" : curr === "upcoming" ? "in-progress" : "done";
+      return { ...prev, [id]: nextStatus };
+    });
   };
 
   const progressPct = milestones.length ? (doneCount / milestones.length) * 100 : 0;

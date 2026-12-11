@@ -218,6 +218,46 @@ describe("buildGateSteps", () => {
     expect(halfDone[4].status).toBe("done");
     expect(halfDone[4].badge).toBe("21.1 km ✓");
   });
+
+  test("Gate 2 กรอง Interval, Z2 ต่ำ, และแยกเวลา Main จาก WU/CD เดิน", () => {
+    const intervalIgnored = buildGateSteps(
+      data({ runs: [makeRun({ session_type: "Interval", duration_min: 75, z2_percent: 85 })] }),
+      TODAY,
+    );
+    expect(intervalIgnored[2].status).toBe("locked");
+    expect(intervalIgnored[2].badge).toBe("ยังไม่มีข้อมูล");
+
+    const lowZ2Ignored = buildGateSteps(
+      data({ runs: [makeRun({ session_type: "Long run", duration_min: 75, z2_percent: 55 })] }),
+      TODAY,
+    );
+    expect(lowZ2Ignored[2].badge).toBe("ยังไม่มีข้อมูล");
+
+    const wuCdAdjusted = buildGateSteps(
+      data({ runs: [makeRun({ session_type: "Long run", duration_min: 62, z2_percent: 82 })] }),
+      TODAY,
+    );
+    expect(wuCdAdjusted[2].badge).toBe("ล่าสุด 62 นาที");
+
+    const mainLapPassed = buildGateSteps(
+      data({
+        runs: [
+          makeRun({
+            session_type: "Long run",
+            duration_min: 70,
+            z2_percent: 82,
+            laps: [
+              { i: 1, start_s: 0, elapsed_s: 300, distance_km: 0.4, avg_hr: 120, max_hr: 130, pace_s: 750, z1: 100, z2: 0, z3: 0, z4: 0, z5: 0, cadence_spm: 120, kind: "steady" },
+              { i: 2, start_s: 300, elapsed_s: 3600, distance_km: 5.5, avg_hr: 147, max_hr: 152, pace_s: 654, z1: 5, z2: 85, z3: 10, z4: 0, z5: 0, cadence_spm: 168, kind: "steady" },
+              { i: 3, start_s: 3900, elapsed_s: 300, distance_km: 0.4, avg_hr: 125, max_hr: 135, pace_s: 750, z1: 100, z2: 0, z3: 0, z4: 0, z5: 0, cadence_spm: 118, kind: "steady" },
+            ],
+          }),
+        ],
+      }),
+      TODAY,
+    );
+    expect(mainLapPassed[2].badge).toBe("60/60 นาที");
+  });
 });
 
 describe("buildPlanTrajectory", () => {

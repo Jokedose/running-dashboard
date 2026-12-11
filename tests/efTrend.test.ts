@@ -91,4 +91,24 @@ describe("buildEfTrend", () => {
     expect(res.latestEf).toBeNull();
     expect(res.trendDirection).toBe("insufficient");
   });
+
+  test("แยกลัพธ์เฉพาะช่วง Main เมื่อไฟล์มี structural walk WU/CD laps", () => {
+    const res = buildEfTrend([
+      run({
+        id: "main-only",
+        run_date: "2026-12-10",
+        pace_sec_per_km: 724,
+        avg_hr_bpm: 146,
+        laps: [
+          { i: 1, start_s: 0, elapsed_s: 300, distance_km: 0.4, avg_hr: 125, max_hr: 141, pace_s: 742, z1: 96, z2: 4, z3: 0, z4: 0, z5: 0, cadence_spm: 122, kind: "steady" },
+          { i: 2, start_s: 300, elapsed_s: 1800, distance_km: 2.59, avg_hr: 151, max_hr: 163, pace_s: 694, z1: 3, z2: 58, z3: 39, z4: 0, z5: 0, cadence_spm: 161, kind: "steady" },
+          { i: 3, start_s: 2100, elapsed_s: 300, distance_km: 0.33, avg_hr: 137, max_hr: 162, pace_s: 917, z1: 79, z2: 21, z3: 0, z4: 0, z5: 0, cadence_spm: 114, kind: "steady" },
+        ],
+      }),
+    ]);
+    expect(res.points).toHaveLength(1);
+    expect(res.points[0].includesWalkWuCd).toBe(false);
+    expect(res.points[0].paceSecPerKm).toBe(695);
+    expect(res.points[0].avgHrBpm).toBe(151);
+  });
 });

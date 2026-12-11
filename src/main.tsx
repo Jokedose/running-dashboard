@@ -124,31 +124,33 @@ function App() {
   const lastFetchRef = useRef<number>(0);
 
   async function fetchData() {
-    setLoadState("loading");
+    const isBackground = lastFetchRef.current > 0;
+    if (!isBackground) setLoadState("loading");
     try {
       const [daily, runs, weekly, gear, race, plan, strengthPlan, body, monthly, injuries, raceGoals, profile, criteria, gateRules, phases, trainingLoad, intensity, energy] = await Promise.all([
-      supabase.from("daily_readiness").select("*").order("log_date", { ascending: true }).limit(DATA_QUERY_LIMIT),
-      supabase.from("run_logs").select("*").order("run_date", { ascending: true }).limit(DATA_QUERY_LIMIT),
-      supabase.from("weekly_summaries").select("*").order("week_id", { ascending: true }).limit(DATA_QUERY_LIMIT),
+      supabase.from("daily_readiness").select("*").order("log_date", { ascending: false }).limit(DATA_QUERY_LIMIT),
+      supabase.from("run_logs").select("*").order("run_date", { ascending: false }).limit(DATA_QUERY_LIMIT),
+      supabase.from("weekly_summaries").select("*").order("week_id", { ascending: false }).limit(DATA_QUERY_LIMIT),
       supabase.from("gear_mileage").select("*").order("shoe_slug", { ascending: true }).limit(DATA_QUERY_LIMIT),
       supabase.from("race_readiness").select("*").order("race_date", { ascending: false }).limit(DATA_QUERY_LIMIT),
-      supabase.from("training_plan").select("*").order("plan_date", { ascending: true }).limit(DATA_QUERY_LIMIT),
-      supabase.from("strength_plan").select("*").order("plan_date", { ascending: true }).limit(DATA_QUERY_LIMIT),
-      supabase.from("body_composition").select("*").order("measured_date", { ascending: true }).limit(DATA_QUERY_LIMIT),
-      supabase.from("monthly_summaries").select("*").order("month", { ascending: true }).limit(DATA_QUERY_LIMIT),
+      supabase.from("training_plan").select("*").order("plan_date", { ascending: false }).limit(DATA_QUERY_LIMIT),
+      supabase.from("strength_plan").select("*").order("plan_date", { ascending: false }).limit(DATA_QUERY_LIMIT),
+      supabase.from("body_composition").select("*").order("measured_date", { ascending: false }).limit(DATA_QUERY_LIMIT),
+      supabase.from("monthly_summaries").select("*").order("month", { ascending: false }).limit(DATA_QUERY_LIMIT),
       supabase.from("injury_status").select("*").order("last_updated_date", { ascending: false }).limit(DATA_QUERY_LIMIT),
-      supabase.from("race_goals").select("*").order("race_date", { ascending: true }).limit(DATA_QUERY_LIMIT),
+      supabase.from("race_goals").select("*").order("race_date", { ascending: false }).limit(DATA_QUERY_LIMIT),
       supabase.from("runner_profile").select("*").limit(1),
       supabase.from("session_criteria").select("*").order("session_kind", { ascending: true }).limit(DATA_QUERY_LIMIT),
       supabase.from("readiness_gate_rules").select("*").order("rule_order", { ascending: true }).limit(DATA_QUERY_LIMIT),
       supabase.from("training_phases").select("*").order("sort_order", { ascending: true }).limit(DATA_QUERY_LIMIT),
-      supabase.from("training_load_daily").select("*").order("day", { ascending: true }).limit(DATA_QUERY_LIMIT),
-      supabase.from("intensity_distribution_weekly").select("*").order("iso_week", { ascending: true }).limit(DATA_QUERY_LIMIT),
-      supabase.from("energy_weekly").select("*").order("iso_week", { ascending: true }).limit(DATA_QUERY_LIMIT),
+      supabase.from("training_load_daily").select("*").order("day", { ascending: false }).limit(DATA_QUERY_LIMIT),
+      supabase.from("intensity_distribution_weekly").select("*").order("iso_week", { ascending: false }).limit(DATA_QUERY_LIMIT),
+      supabase.from("energy_weekly").select("*").order("iso_week", { ascending: false }).limit(DATA_QUERY_LIMIT),
       ]);
     // hard-fail เฉพาะข้อมูลแกนหลัก — ตารางอื่น error ให้ degrade เป็นค่าว่างแทนที่จะบล็อกทั้งแอป
       if (daily.error || runs.error) {
-        setLoadState("error");
+        if (!isBackground) setLoadState("error");
+        else console.warn("Background dashboard refresh failed", daily.error ?? runs.error);
         return;
       }
       const softErrors = [
@@ -174,28 +176,28 @@ function App() {
       if (softErrors.length) console.warn("Optional dashboard data failed to load", softErrors.map(([table, error]) => ({ table, error })));
       lastFetchRef.current = Date.now();
       setData({
-      daily: (daily.data ?? []) as DailyReadiness[],
-      runs: (runs.data ?? []) as RunLog[],
-      weekly: (weekly.data ?? []) as WeeklySummary[],
+      daily: ((daily.data ?? []) as DailyReadiness[]).slice().reverse(),
+      runs: ((runs.data ?? []) as RunLog[]).slice().reverse(),
+      weekly: ((weekly.data ?? []) as WeeklySummary[]).slice().reverse(),
       gear: (gear.data ?? []) as GearMileage[],
       races: (race.data ?? []) as RaceReadiness[],
-      plan: plan.error ? [] : ((plan.data ?? []) as TrainingPlan[]),
-      strengthPlan: strengthPlan.error ? [] : ((strengthPlan.data ?? []) as StrengthPlan[]),
-      body: body.error ? [] : ((body.data ?? []) as BodyComposition[]),
-      monthly: monthly.error ? [] : ((monthly.data ?? []) as MonthlySummary[]),
+      plan: plan.error ? [] : ((plan.data ?? []) as TrainingPlan[]).slice().reverse(),
+      strengthPlan: strengthPlan.error ? [] : ((strengthPlan.data ?? []) as StrengthPlan[]).slice().reverse(),
+      body: body.error ? [] : ((body.data ?? []) as BodyComposition[]).slice().reverse(),
+      monthly: monthly.error ? [] : ((monthly.data ?? []) as MonthlySummary[]).slice().reverse(),
       injuries: injuries.error ? [] : ((injuries.data ?? []) as InjuryStatus[]),
-      raceGoals: raceGoals.error ? [] : ((raceGoals.data ?? []) as RaceGoal[]),
+      raceGoals: raceGoals.error ? [] : ((raceGoals.data ?? []) as RaceGoal[]).slice().reverse(),
       profile: profile.error ? null : (((profile.data ?? [])[0] as RunnerProfile | undefined) ?? null),
       criteria: criteria.error ? [] : ((criteria.data ?? []) as SessionCriteria[]),
       gateRules: gateRules.error ? [] : ((gateRules.data ?? []) as ReadinessGateRule[]),
       phases: phases.error ? [] : ((phases.data ?? []) as TrainingPhase[]),
-      trainingLoad: trainingLoad.error ? [] : ((trainingLoad.data ?? []) as TrainingLoadDay[]),
-      intensity: intensity.error ? [] : ((intensity.data ?? []) as IntensityWeek[]),
-      energy: energy.error ? [] : ((energy.data ?? []) as EnergyWeek[]),
+      trainingLoad: trainingLoad.error ? [] : ((trainingLoad.data ?? []) as TrainingLoadDay[]).slice().reverse(),
+      intensity: intensity.error ? [] : ((intensity.data ?? []) as IntensityWeek[]).slice().reverse(),
+      energy: energy.error ? [] : ((energy.data ?? []) as EnergyWeek[]).slice().reverse(),
       });
       setLoadState("ready");
     } catch {
-      setLoadState("error");
+      if (!isBackground) setLoadState("error");
     }
   }
 
@@ -212,11 +214,13 @@ function App() {
         const { error } = await supabase.auth.getUser();
         if (error) {
           await supabase.auth.signOut({ scope: "local" });
+          tokenRef.current = null;
           setSession(null);
           setLoading(false);
           return;
         }
       }
+      tokenRef.current = sessionData.session?.access_token ?? null;
       setSession(sessionData.session);
       setLoading(false);
     });
@@ -233,9 +237,11 @@ function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  const userId = session?.user.id ?? null;
+
   // auth guard: เช็ค user ทุก 15 นาที + ทุกครั้ง tab focus
   useEffect(() => {
-    if (!session) return;
+    if (!userId) return;
 
     async function checkUser() {
       const { error } = await supabase.auth.getUser();
@@ -256,18 +262,18 @@ function App() {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [session]);
+  }, [userId]);
 
-  // fetch ครั้งแรกเมื่อ login หรือ token เปลี่ยน
+  // fetch ครั้งแรกเมื่อ login หรือสลับผู้ใช้ (token refresh ของ user เดิมไม่ reset/ยิงซ้ำ)
   useEffect(() => {
-    if (!session) {
+    if (!userId) {
       setData(emptyData);
       setLoadState("idle");
       lastFetchRef.current = 0;
       return;
     }
     fetchData();
-  }, [session]);
+  }, [userId]);
 
   const allowDemo = !supabaseConfigured || import.meta.env.DEV;
   const isDemo = demoMode && !session;
@@ -337,7 +343,9 @@ function App() {
   if (!session && !isDemo) {
     return <Login onDemoLogin={allowDemo ? () => setDemoMode(true) : undefined} />;
   }
-  if (!isDemo && loadState === "loading") return <LoadingScreen label="กำลังโหลดแดชบอร์ด..." />;
+  if (!isDemo && (loadState === "loading" || (Boolean(session) && loadState === "idle"))) {
+    return <LoadingScreen label="กำลังโหลดแดชบอร์ด..." />;
+  }
   if (!isDemo && loadState === "error") {
     return <main className="login-shell">อ่านข้อมูลจาก Supabase ไม่สำเร็จ ตรวจ RLS และสิทธิ์ของตาราง</main>;
   }

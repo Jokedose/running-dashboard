@@ -6,6 +6,13 @@ import type { DashboardData } from "../types";
 import type { TrainingContext } from "../utils/context";
 import { shortDate } from "../utils/format";
 
+function phaseDateRange(start: string, end: string, currentYear: string): string {
+  const showYear = start.slice(0, 4) !== end.slice(0, 4) || start.slice(0, 4) !== currentYear;
+  if (!showYear) return `${shortDate(start)} – ${shortDate(end)}`;
+  const fmt = (iso: string) => `${shortDate(iso)}'${iso.slice(2, 4)}`;
+  return `${fmt(start)} – ${fmt(end)}`;
+}
+
 /* ─────────────────────────────────────────────
    Phase strip — timeline ของ training_phases + จุดที่อยู่ตอนนี้
    ใช้ร่วมกันทั้งหน้า Today และหน้า Plan (หน้าหลัก)
@@ -53,10 +60,10 @@ export function PhaseStrip({ ctx, data }: { ctx: TrainingContext; data: Dashboar
             >
               <div style={{ fontWeight: 650, fontSize: "0.82rem" }}>
                 {isPast && !isCurrent ? "✓ " : ""}
-                {phase.phase_name}
+                {phase.phase_name.replace(/\*{2,}/g, "").trim()}
               </div>
               <div style={{ fontSize: "0.72rem", color: "var(--color-muted)", marginTop: 2 }}>
-                {shortDate(phase.start_date)} – {shortDate(phase.end_date)}
+                {phaseDateRange(phase.start_date, phase.end_date, ctx.today.slice(0, 4))}
               </div>
               {isCurrent && (
                 <div style={{ marginTop: 8 }}>
