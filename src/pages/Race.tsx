@@ -17,6 +17,7 @@ import { PageSummary } from "../components/PageSummary";
 import { MilestoneRoadmap } from "../components/MilestoneRoadmap";
 import { RaceEngine } from "../components/RaceEngine";
 import { WeightPaceSimulator } from "../components/WeightPaceSimulator";
+import { HalfMarathonEngine } from "../components/HalfMarathonEngine";
 import type { DashboardData, PacingSplit, RunLap, RunLog } from "../types";
 import { computeDynamicBodyTargets } from "../utils/bodyTargets";
 import { resolveCurrentRaceGoal, todayIso } from "../utils/data";
@@ -818,6 +819,15 @@ export function Race({ data }: { data: DashboardData }) {
             targetAMinutes={targetMinutes ?? 80}
             cutoffMinutes={cutoffMinutes ?? 110}
             gate82Minutes={currentGoal?.race_slug.includes("disney") ? 90 : 95}
+          />
+        )}
+
+        {/* ── 21.1K Run/Walk Engine (F5 · เป้า half เท่านั้น) ── */}
+        {raceDistKm >= 20 && (
+          <HalfMarathonEngine
+            key={currentGoal?.race_slug ?? "half"}
+            cutoffMinutes={cutoffMinutes}
+            className="span-12"
           />
         )}
 
