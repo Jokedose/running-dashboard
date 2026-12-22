@@ -734,24 +734,35 @@ button.subtab-item.active svg {
 
 .kb-day-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 5px 0;
   border-bottom: 1px solid var(--color-line-soft);
 }
 
-.kb-day-thumb {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  object-fit: cover;
-  background: #f0ece3;
+button.kb-day-thumb,
+button.kb-gif,
+button.kb-preview-fig {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  background: #faf8f3;
   cursor: zoom-in;
 }
 
-.kb-gif {
-  cursor: zoom-in;
+button.kb-day-thumb {
+  width: 64px;
+  height: 48px;
+  border-radius: 8px;
+}
+
+.kb-day-thumb svg,
+.kb-gif svg,
+.kb-preview-fig svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .kb-lightbox {
@@ -779,8 +790,289 @@ button.subtab-item.active svg {
 
 .kb-lightbox-gif {
   width: 100%;
+  max-height: 46vh;
   border-radius: 14px;
-  background: #f0ece3;
+  background: #faf8f3;
+}
+
+.kb-lightbox-photo {
+  max-width: 100%;
+  max-height: 26vh;
+  border-radius: 14px;
+}
+
+.kb-lightbox-cue {
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* เล่นตามภาพ */
+.kb-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kb-pick button {
+  padding: 0 14px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 14px;
+}
+
+.kb-pick button[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: #2f6656;
+}
+
+.kb-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.kb-preview > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  font-size: 13px;
+}
+
+.kb-preview span {
+  color: var(--color-muted);
+}
+
+button.kb-preview-fig {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+
+.kb-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+button.kb-start-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 24px;
+  background: #3b7362;
+  font-size: 16px;
+}
+
+.kb-player {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--color-page);
+  color: var(--color-ink);
+  outline: none;
+}
+
+.kb-player > * {
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+.kb-player-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kb-player-top > div {
+  display: grid;
+  flex: 1;
+}
+
+.kb-player-top span,
+.kb-player-target,
+.kb-player-warn {
+  color: #6b6557;
+  font-size: 14px;
+}
+
+.kb-player button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  background: #3b7362;
+}
+
+.kb-player-top button,
+.kb-player button.ghost {
+  background: var(--color-nav);
+  color: var(--color-ink);
+}
+
+.kb-player-progress {
+  flex: 0 0 5px;
+  border-radius: 5px;
+  background: var(--color-nav-hover);
+  overflow: hidden;
+}
+
+.kb-player-progress i {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.kb-player-main {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.kb-player-figure {
+  width: 100%;
+  height: min(42vh, 420px);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+}
+
+.resting .kb-player-figure {
+  opacity: 0.6;
+}
+
+.kb-player-info {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.kb-player-info > *,
+.kb-player-warn,
+.kb-player-done > * {
+  margin: 0;
+}
+
+.kb-player-info h2 {
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.kb-player-rest {
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+.kb-player-side {
+  padding: 2px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: #2f6656;
+  font-weight: 700;
+}
+
+.kb-player-count {
+  font-size: 60px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kb-player-count small {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.kb-player-cue {
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.kb-player-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.kb-player-controls button {
+  flex: 1 1 0;
+  min-height: 56px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.kb-player-controls button:last-child {
+  flex-grow: 1.4;
+}
+
+.kb-player-warn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.kb-player-done {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: 1;
+  gap: 14px;
+  max-width: 560px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.kb-player-done svg {
+  color: var(--color-primary);
+}
+
+.kb-player-done button {
+  min-height: 52px;
+  width: 100%;
+}
+
+.kb-player-done button svg {
+  color: inherit;
+}
+
+.kb-player-done textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+@media (min-width: 860px) and (orientation: landscape) {
+  .kb-player-main {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+    gap: 24px;
+  }
 }
 
 .kb-lightbox-name {
@@ -827,30 +1119,10 @@ button.kb-lightbox-close {
   flex-direction: column;
 }
 
-.kb-gif {
+button.kb-gif {
   width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  background: #f0ece3;
-  display: block;
-}
-
-/* ท่าที่ free-exercise-db ไม่มีรูป — กล่องข้อความแทนภาพ */
-.kb-noimg {
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 4px;
-  background: #f0ece3;
-  color: var(--color-muted);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: default;
-}
-
-.kb-day-thumb.kb-noimg {
-  font-size: 9px;
-  line-height: 1.05;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
 }
 
 .kb-card-body {

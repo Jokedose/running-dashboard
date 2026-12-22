@@ -1,24 +1,30 @@
 import { useEffect, useState } from "react";
-import { CalendarCheck, CircleCheck, Dumbbell, Flame, ShieldCheck, TriangleAlert } from "lucide-react";
+import { CalendarCheck, CircleCheck, Dumbbell, Flame, Play, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ChartTooltip, chartAxis, chartColors, chartGrid, chartMargin } from "../components/ChartKit";
+import { MoveFigure } from "../components/MoveFigure";
 import { MetricCard } from "../components/MetricCard";
 import { PageSummary } from "../components/PageSummary";
 import { Panel } from "../components/Panel";
 import { TaperBanner } from "../components/TaperBanner";
+import { WorkoutPlayer } from "../components/WorkoutPlayer";
 import {
   MOVE_GROUP_LABEL,
   movesByKey,
+  roundsFromText,
   sessionIdFromText,
+  sessionsById,
   strengthMoves,
   strengthSessions,
   type MoveGroup,
+  type SessionId,
   type StrengthMove,
 } from "../data/strengthMoves";
 import type { DashboardData } from "../types";
 import { todayIso } from "../utils/calendarDates";
 import { buildTrainingContext } from "../utils/context";
 import { strengthAdherenceCheck, strengthSummary, strengthWeekBuckets } from "../utils/strength";
+import { buildWorkout, maxRounds, workoutMinutes } from "../utils/strengthWorkout";
 import { strengthPanelSummary } from "../utils/summary";
 
 const GROUPS: MoveGroup[] = ["core", "push", "pull", "posterior", "progression"];
@@ -33,21 +39,26 @@ function FlipImage({ frames, alt, className, onClick }: { frames: [string, strin
   return <img src={frames[i]} alt={alt} loading="lazy" className={className} onClick={onClick} />;
 }
 
-// ท่าที่ free-exercise-db ไม่มีรูป — ขึ้นกล่องข้อความแทน ไม่ยืมรูปท่าอื่นมาใส่
 const sessionsOf = (key: string) =>
   strengthSessions
     .filter((s) => s.items.some((item) => item.key === key))
-    .map((s) => s.id)
+    .map((s) => s.short)
     .join(" · ") || "ท่าเสริม (ยังไม่อยู่ใน session ไหน)";
 
-function MoveThumb({ move, className, onClick }: { move: StrengthMove; className: string; onClick?: () => void }) {
-  if (!move.frames) return <span className={`${className} kb-noimg`} aria-label={`${move.name} — ไม่มีภาพ`}>ไม่มีภาพ</span>;
-  return <FlipImage frames={move.frames} alt={move.name} className={className} onClick={onClick} />;
+function MoveButton({ move, className, animate, onOpen }: { move: StrengthMove; className: string; animate?: boolean; onOpen: (move: StrengthMove) => void }) {
+  return (
+    <button type="button" className={className} onClick={() => onOpen(move)} aria-label={`ขยายภาพท่า ${move.name}`}>
+      <MoveFigure moveKey={move.key} label={move.name} animate={animate} />
+    </button>
+  );
 }
 
 export function Strength({ data }: { data: DashboardData }) {
   const [safeOnly, setSafeOnly] = useState(true);
-  const [zoom, setZoom] = useState<{ frames: [string, string]; name: string } | null>(null);
+  const [zoom, setZoom] = useState<StrengthMove | null>(null);
+  const [picked, setPicked] = useState<SessionId | null>(null);
+  const [roundsPick, setRoundsPick] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
   // กติกาแผน: ช่วง taper งดเวททั้งหมด — ตรวจจาก training_phases อัตโนมัติ
   const ctx = buildTrainingContext(data);
   const isTaper = /taper/i.test(ctx.phase?.phase_name ?? "");
@@ -63,6 +74,16 @@ export function Strength({ data }: { data: DashboardData }) {
   const weekRatio = summary.weekPlanned > 0 ? summary.weekDone / summary.weekPlanned : null;
   // แถวแผนเก็บชื่อชุดไว้ในคอลัมน์หมายเหตุ ("Session D — ...") จึงอ่านตัวอักษรจากตรงนั้น
   const nextSessionId = sessionIdFromText(summary.nextSession?.notes, summary.nextSession?.session_type);
+  // เปิดหน้ามาให้พร้อมเล่นชุดของแผนรอบถัดไป ถ้าไม่มีแผนใช้ Micro A
+  const session = sessionsById.get(picked ?? nextSessionId ?? "MA")!;
+  const plannedRounds = session.id === nextSessionId ? roundsFromText(summary.nextSession?.notes) : null;
+  const rounds = Math.min(roundsPick ?? plannedRounds ?? session.defaultRounds, maxRounds(session));
+  const minutes = workoutMinutes(buildWorkout(session, rounds));
+  const pick = (id: SessionId) => {
+    setPicked(id);
+    setRoundsPick(null);
+  };
+  const usesBell = [...session.items, ...(session.finisher?.items ?? [])].some((item) => item.key.startsWith("kb-"));
   const pageSummary = strengthPanelSummary({
     weekDone: summary.weekDone,
     weekPlanned: summary.weekPlanned,
@@ -75,6 +96,47 @@ export function Strength({ data }: { data: DashboardData }) {
   return (
     <section className="page-stack">
       {isTaper && <TaperBanner phaseName={ctx.phase?.phase_name ?? ""} />}
+
+      <Panel
+        title="เล่นตามภาพ"
+        subtitle={session.id === nextSessionId ? `แผนรอบถัดไป ${summary.nextSession?.plan_date.slice(5)} · ${session.title}` : session.title}
+      >
+        <div className="kb-pick" role="group" aria-label="เลือกชุด">
+          {strengthSessions.map((item) => (
+            <button key={item.id} type="button" aria-pressed={item.id === session.id} disabled={!!item.suspended} onClick={() => pick(item.id)}>
+              {item.short}{item.suspended ? " (งด)" : ""}
+            </button>
+          ))}
+        </div>
+        <div className="kb-start">
+          <div className="kb-pick" role="group" aria-label={session.mode === "circuit" ? "จำนวนรอบ" : "จำนวนเซตสูงสุดต่อท่า"}>
+            {Array.from({ length: maxRounds(session) }, (_, i) => i + 1).map((n) => (
+              <button key={n} type="button" aria-pressed={n === rounds} onClick={() => setRoundsPick(n)}>
+                {n} {session.mode === "circuit" ? "รอบ" : "เซต"}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="kb-start-button" onClick={() => setPlaying(true)}>
+            <Play size={18} /> เริ่มเล่น ~{minutes} นาที
+          </button>
+        </div>
+        <div className="kb-preview">
+          {session.items.map((item) => {
+            const move = movesByKey.get(item.key);
+            return move && (
+              <div key={item.key}>
+                <MoveButton move={move} className="kb-preview-fig" animate onOpen={setZoom} />
+                <strong>{move.name}</strong>
+                <span>{item.dose}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="chart-note">
+          {usesBell ? "เตรียม KB 8kg" : "ชุดนี้ไม่ใช้ KB"} · หุ่นทำไปพร้อมกัน นับครั้งและจับเวลาพักให้ · เป้าใช้ค่าต่ำสุดของช่วงในแผน
+        </p>
+      </Panel>
+      {playing && <WorkoutPlayer session={session} rounds={rounds} onClose={() => setPlaying(false)} />}
 
       {data.strengthPlan.length > 0 && (
         <>
@@ -163,26 +225,29 @@ export function Strength({ data }: { data: DashboardData }) {
         <div className="kb-lightbox" role="dialog" aria-label={zoom.name} onClick={() => setZoom(null)}>
           <div className="kb-lightbox-inner" onClick={(e) => e.stopPropagation()}>
             <button className="kb-lightbox-close" onClick={() => setZoom(null)} aria-label="ปิด" type="button">✕</button>
-            <FlipImage frames={zoom.frames} alt={zoom.name} className="kb-lightbox-gif" />
+            <MoveFigure moveKey={zoom.key} label={zoom.name} animate className="kb-lightbox-gif" />
             <strong className="kb-lightbox-name">{zoom.name}</strong>
+            <span className="kb-lightbox-cue">{zoom.cue}</span>
+            {zoom.frames && (
+              <>
+                <FlipImage frames={zoom.frames} alt={`ภาพคนจริง ${zoom.name}`} className="kb-lightbox-photo" />
+                <span className="kb-lightbox-cue">{zoom.imageNote ?? "ภาพคนจริงประกอบ"}</span>
+              </>
+            )}
           </div>
         </div>
       )}
       <Panel
-        title="คลังท่า — Session A–E"
-        subtitle="ท่าทั้งหมดตาม rules/kettlebell-core-strength.md · รูปจาก free-exercise-db (public domain) · กดรูปเพื่อขยาย"
+        title="คลังท่าทั้งหมด"
+        subtitle="ท่าทั้งหมดตาม rules/kettlebell-core-strength.md · ภาพถือ KB 8kg ครบทุกท่า · กดภาพเพื่อดูใหญ่และดูรูปคนจริง (free-exercise-db)"
       >
         <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, cursor: "pointer" }}>
           <input type="checkbox" checked={safeOnly} onChange={(e) => setSafeOnly(e.target.checked)} />
           แสดงเฉพาะท่าที่เล่นได้ระหว่างหน้าแข้งขวา OPEN
         </label>
         <p className="chart-note" style={{ marginTop: 8 }}>
-          🩹 ระหว่างขาขวายัง OPEN: เล่นได้เฉพาะ Session A · C · D · E — งด Session B ทั้งชุด
+          🩹 ระหว่างขาขวายัง OPEN: เล่นได้เฉพาะ Micro A/B และ Session A · C · D · E — งด Session B ทั้งชุด
           (Goblet Squat) และงด lunge / step-up / ท่ากระโดด / calf-tibialis raise แบบมีโหลด
-        </p>
-        <p className="chart-note">
-          5 ท่า (Bird Dog · Clamshell · Wall Sit · Elevated Pike Push-up · KB Halo) ยังไม่มีภาพใน
-          free-exercise-db — การ์ดจะขึ้นเป็นกล่อง “ไม่มีภาพ” พร้อมคำอธิบายท่าแทน ไม่ใช้รูปท่าอื่นมาแทน
         </p>
       </Panel>
 
@@ -208,11 +273,7 @@ export function Strength({ data }: { data: DashboardData }) {
                   if (!move) return null;
                   return (
                     <div className="kb-day-row" key={`${item.key}-${i}`}>
-                      <MoveThumb
-                        move={move}
-                        className="kb-day-thumb"
-                        onClick={() => move.frames && setZoom({ frames: move.frames, name: move.name })}
-                      />
+                      <MoveButton move={move} className="kb-day-thumb" onOpen={setZoom} />
                       <span className="kb-day-name">
                         {move.name}
                         {!move.shinSafe && <TriangleAlert size={12} style={{ marginLeft: 4, verticalAlign: "-1px", color: "#9d1c37" }} />}
@@ -222,7 +283,7 @@ export function Strength({ data }: { data: DashboardData }) {
                   );
                 })}
               </div>
-              {session.finisher && <p className="chart-note">{session.finisher}</p>}
+              {session.finisher && <p className="chart-note">{session.finisher.note}</p>}
             </Panel>
           );
         })}
@@ -237,11 +298,7 @@ export function Strength({ data }: { data: DashboardData }) {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 14 }}>
               {items.map((move) => (
                 <div key={move.key} className="kb-card">
-                  <MoveThumb
-                    move={move}
-                    className="kb-gif"
-                    onClick={() => move.frames && setZoom({ frames: move.frames, name: move.name })}
-                  />
+                  <MoveButton move={move} className="kb-gif" animate onOpen={setZoom} />
                   <div className="kb-card-body">
                     <div className="kb-card-head">
                       <strong>{move.name}</strong>
@@ -254,7 +311,6 @@ export function Strength({ data }: { data: DashboardData }) {
                     <span className="kb-target">{move.target}</span>
                     <span className="kb-note">{move.cue}</span>
                     {move.warn && <span className="kb-note" style={{ color: "#9d1c37" }}>⚠️ {move.warn}</span>}
-                    {move.imageNote && <span className="kb-note">📷 {move.imageNote}</span>}
                     <span className="kb-note">อยู่ใน: {sessionsOf(move.key)}</span>
                   </div>
                 </div>

@@ -1,11 +1,9 @@
 // คลังท่า strength ของแผนจริง — ตรงกับ rules/kettlebell-core-strength.md ใน running-results
-// (Session A/B/C/D/E) ไม่ใช่ตาราง KB รายวันแบบเก่า
+// (Session A/B/C/D/E) และ Micro-strength ชุด A/B จาก plans/strength-schedule.md
 //
-// รูปท่าดึงจาก dataset yuhonas/free-exercise-db (Public Domain) — hotlink 2 เฟรม
-// (start/end) สลับกันแสดงเป็น pseudo-animation แทน gif
-// ท่าไหนที่ dataset ไม่มีรูป (Bird Dog, Clamshell, Wall Sit, Elevated Pike Push-up,
-// KB Halo) frames = null แล้วการ์ดจะขึ้นเป็นกล่องข้อความแทน — ไม่ใส่รูปท่าอื่นมาแทน
-// เพราะรูปผิดท่าอันตรายกว่าไม่มีรูป
+// ภาพสาธิตหลักเป็นหุ่นเคลื่อนไหวที่วาดเอง (data/strengthFigures.ts) ครบทุกท่าและถือ KB จริง
+// frames = รูปคนจริงจาก yuhonas/free-exercise-db (Public Domain) แสดงเสริมตอนกดขยาย
+// ท่าที่ dataset ไม่มีรูปให้ frames = null — ไม่ใส่รูปท่าอื่นมาแทน เพราะรูปผิดท่าอันตรายกว่าไม่มีรูป
 
 export type MoveGroup = "core" | "push" | "pull" | "posterior" | "progression";
 
@@ -215,6 +213,24 @@ export const strengthMoves: StrengthMove[] = [
     shinSafe: true,
     frames: null,
   },
+  {
+    key: "wall-tibialis-raise",
+    name: "Wall Tibialis Raise (หลังพิงผนัง)",
+    group: "posterior",
+    target: "กล้ามเนื้อหน้าแข้ง — ตัวคุมเท้าตอนลงพื้น",
+    cue: "หลังพิงผนัง เท้าห่างผนังราว 1 ช่วงเท้า · ยกปลายเท้าขึ้นโดยส้นติดพื้น · ลงช้าๆ · น้ำหนักตัวล้วน ห้ามเพิ่มโหลด",
+    shinSafe: true,
+    frames: null,
+  },
+  {
+    key: "calf-raise",
+    name: "Bodyweight Calf Raise (มือแตะผนัง)",
+    group: "posterior",
+    target: "น่อง",
+    cue: "มือแตะผนังช่วยทรงตัว · ยกส้นขึ้นสุด ค้างสั้นๆ แล้วลงช้า · น้ำหนักตัวล้วน ห้ามถือ KB",
+    shinSafe: true,
+    frames: null,
+  },
   // ---- ท่าเสริม / ท่าที่ยังห้ามช่วงขาขวา OPEN ----
   {
     key: "kb-goblet-squat",
@@ -269,96 +285,177 @@ export const strengthMoves: StrengthMove[] = [
   },
 ];
 
-export type SessionItem = { key: string; dose: string };
+/** ช่วงต่ำสุด–สูงสุดของแผน */
+export type Range = [number, number];
+
+export type SessionItem = {
+  key: string;
+  dose: string;
+  /** เซตสูงสุดตามแผน — ชุดแบบ circuit ใช้เป็นจำนวนรอบสูงสุด */
+  sets: number;
+  /** จำนวนครั้ง (ต่อข้าง ถ้าท่านั้นทำทีละข้าง/สลับข้าง) */
+  reps?: Range;
+  /** วินาทีที่ค้าง */
+  hold?: Range;
+  // ไม่มีทั้ง reps และ hold = ทำจนเหลือแรงอีก 2-3 ครั้ง (RIR) ผู้เล่นกดจบเอง
+};
+
+export type SessionId = "A" | "B" | "C" | "D" | "E" | "MA" | "MB";
 
 export type StrengthSession = {
-  id: "A" | "B" | "C" | "D" | "E";
+  id: SessionId;
   title: string;
+  /** ชื่อสั้นบนปุ่มเลือกและใน log */
+  short: string;
   format: string;
+  /** circuit = วนครบทุกท่าแล้วเริ่มรอบใหม่ · straight = ทำท่าเดียวให้ครบเซตก่อน */
+  mode: "circuit" | "straight";
+  defaultRounds: number;
   /** true = งดทั้งชุดระหว่างหน้าแข้งขวา OPEN */
   suspended?: string;
   items: SessionItem[];
-  finisher?: string;
+  finisher?: { note: string; items: SessionItem[] };
 };
 
-// ลำดับ/จำนวนครั้งตาม rules/kettlebell-core-strength.md (running-results)
+// ลำดับ/จำนวนครั้งตาม rules/kettlebell-core-strength.md และ plans/strength-schedule.md (running-results)
 export const strengthSessions: StrengthSession[] = [
+  {
+    id: "MA",
+    title: "Micro-strength ชุด A (หลังวิ่ง ไม่ใช้ KB)",
+    short: "Micro A",
+    format: "circuit 1-2 รอบ · รอบละ ~5 นาที",
+    mode: "circuit",
+    defaultRounds: 2,
+    items: [
+      { key: "wall-tibialis-raise", dose: "12-15 ครั้ง", sets: 2, reps: [12, 15] },
+      { key: "calf-raise", dose: "12-15 ครั้ง", sets: 2, reps: [12, 15] },
+      { key: "glute-bridge", dose: "12 ครั้ง", sets: 2, reps: [12, 12] },
+      { key: "plank", dose: "ค้าง 30-40 วิ", sets: 2, hold: [30, 40] },
+    ],
+  },
+  {
+    id: "MB",
+    title: "Micro-strength ชุด B (หลังวิ่ง ไม่ใช้ KB)",
+    short: "Micro B",
+    format: "circuit 1-2 รอบ · รอบละ ~5 นาที",
+    mode: "circuit",
+    defaultRounds: 2,
+    items: [
+      { key: "clamshell", dose: "12-15 ครั้ง/ข้าง", sets: 2, reps: [12, 15] },
+      { key: "side-plank", dose: "ค้าง 25-30 วิ/ข้าง", sets: 2, hold: [25, 30] },
+      { key: "bird-dog", dose: "8-10 ครั้ง/ข้าง", sets: 2, reps: [8, 10] },
+      { key: "push-up", dose: "8-12 ครั้ง", sets: 2, reps: [8, 12] },
+    ],
+  },
   {
     id: "A",
     title: "Session A — Core (bodyweight ล้วน)",
+    short: "A · Core",
     format: "circuit 2-3 รอบ · พัก 20-30 วิ ระหว่างท่า · 60-90 วิ ระหว่างรอบ",
+    mode: "circuit",
+    defaultRounds: 2,
     items: [
-      { key: "plank", dose: "ค้าง 30-45 วิ" },
-      { key: "side-plank", dose: "ค้าง 20-30 วิ/ข้าง" },
-      { key: "dead-bug", dose: "8-10 ครั้ง/ข้าง" },
-      { key: "bird-dog", dose: "8-10 ครั้ง/ข้าง" },
-      { key: "glute-bridge", dose: "12-15 ครั้ง" },
+      { key: "plank", dose: "ค้าง 30-45 วิ", sets: 3, hold: [30, 45] },
+      { key: "side-plank", dose: "ค้าง 20-30 วิ/ข้าง", sets: 3, hold: [20, 30] },
+      { key: "dead-bug", dose: "8-10 ครั้ง/ข้าง", sets: 3, reps: [8, 10] },
+      { key: "bird-dog", dose: "8-10 ครั้ง/ข้าง", sets: 3, reps: [8, 10] },
+      { key: "glute-bridge", dose: "12-15 ครั้ง", sets: 3, reps: [12, 15] },
     ],
   },
   {
     id: "B",
     title: "Session B — Core + KB 8kg",
+    short: "B · Core + KB",
     format: "circuit 1-2 รอบ · พัก 20-30 วิ ระหว่างท่า · 60-90 วิ ระหว่างรอบ",
+    mode: "circuit",
+    defaultRounds: 1,
     suspended: "งดทั้งชุดระหว่างหน้าแข้งขวาสถานะ OPEN (มี Goblet Squat) — Session D ครอบคลุมงานขาส่วนที่ปลอดภัยแทนแล้ว",
     items: [
-      { key: "plank", dose: "ค้าง 20-40 วิ" },
-      { key: "dead-bug", dose: "8-10 ครั้ง/ข้าง" },
-      { key: "bird-dog", dose: "8-10 ครั้ง/ข้าง" },
-      { key: "glute-bridge", dose: "12-15 ครั้ง" },
-      { key: "kb-goblet-squat", dose: "6-8 ครั้ง" },
-      { key: "kb-deadlift", dose: "6-8 ครั้ง" },
+      { key: "plank", dose: "ค้าง 20-40 วิ", sets: 2, hold: [20, 40] },
+      { key: "dead-bug", dose: "8-10 ครั้ง/ข้าง", sets: 2, reps: [8, 10] },
+      { key: "bird-dog", dose: "8-10 ครั้ง/ข้าง", sets: 2, reps: [8, 10] },
+      { key: "glute-bridge", dose: "12-15 ครั้ง", sets: 2, reps: [12, 15] },
+      { key: "kb-goblet-squat", dose: "6-8 ครั้ง", sets: 2, reps: [6, 8] },
+      { key: "kb-deadlift", dose: "6-8 ครั้ง", sets: 2, reps: [6, 8] },
     ],
   },
   {
     id: "C",
-    title: "Session C — Upper Push + Core (ไม่ลงน้ำหนักขาเลย)",
+    title: "Session C — Upper Push + Core (KB 8kg · ไม่ลงน้ำหนักขาเลย)",
+    short: "C · ดัน + Core",
     format: "straight sets · พัก 60-90 วิ ระหว่างเซต · ~30-35 นาที",
+    mode: "straight",
+    defaultRounds: 3,
     items: [
-      { key: "push-up", dose: "3 เซต · RIR 2-3" },
-      { key: "kb-floor-press", dose: "3 × 6-10/ข้าง" },
-      { key: "pike-push-up", dose: "2-3 × 6-10" },
-      { key: "kb-overhead-press", dose: "3 × 5-8/ข้าง" },
-      { key: "plank", dose: "3 × ค้าง 40-60 วิ" },
-      { key: "dead-bug", dose: "3 × 6-8/ข้าง" },
-      { key: "side-plank", dose: "2 × ค้าง 25-40 วิ/ข้าง" },
+      { key: "push-up", dose: "3 เซต · RIR 2-3", sets: 3 },
+      { key: "kb-floor-press", dose: "3 × 6-10/ข้าง", sets: 3, reps: [6, 10] },
+      { key: "pike-push-up", dose: "2-3 × 6-10", sets: 3, reps: [6, 10] },
+      { key: "kb-overhead-press", dose: "3 × 5-8/ข้าง", sets: 3, reps: [5, 8] },
+      { key: "plank", dose: "3 × ค้าง 40-60 วิ", sets: 3, hold: [40, 60] },
+      { key: "dead-bug", dose: "3 × 6-8/ข้าง", sets: 3, reps: [6, 8] },
+      { key: "side-plank", dose: "2 × ค้าง 25-40 วิ/ข้าง", sets: 2, hold: [25, 40] },
     ],
   },
   {
     id: "D",
-    title: "Session D — Lower Posterior Chain (shin-safe)",
+    title: "Session D — Lower Posterior Chain (KB 8kg · shin-safe)",
+    short: "D · ก้น + หลังขา",
     format: "straight sets · พัก 60-90 วิ ระหว่างเซต · ~30 นาที",
+    mode: "straight",
+    defaultRounds: 3,
     items: [
-      { key: "glute-bridge", dose: "3 × 12 (ค้างบนสุด 2 วิ)" },
-      { key: "single-leg-glute-bridge", dose: "3 × 8-10/ข้าง" },
-      { key: "kb-rdl", dose: "3 × 8-12" },
-      { key: "kb-deadlift", dose: "3 × 6-10" },
-      { key: "clamshell", dose: "3 × 12-15/ข้าง" },
-      { key: "bird-dog", dose: "3 × 8-10/ข้าง" },
-      { key: "wall-sit", dose: "2 × ค้าง 20-30 วิ" },
+      { key: "glute-bridge", dose: "3 × 12 (ค้างบนสุด 2 วิ)", sets: 3, reps: [12, 12] },
+      { key: "single-leg-glute-bridge", dose: "3 × 8-10/ข้าง", sets: 3, reps: [8, 10] },
+      { key: "kb-rdl", dose: "3 × 8-12", sets: 3, reps: [8, 12] },
+      { key: "kb-deadlift", dose: "3 × 6-10", sets: 3, reps: [6, 10] },
+      { key: "clamshell", dose: "3 × 12-15/ข้าง", sets: 3, reps: [12, 15] },
+      { key: "bird-dog", dose: "3 × 8-10/ข้าง", sets: 3, reps: [8, 10] },
+      { key: "wall-sit", dose: "2 × ค้าง 20-30 วิ", sets: 2, hold: [20, 30] },
     ],
   },
   {
     id: "E",
-    title: "Session E — Upper Pull + Metabolic Finisher",
+    title: "Session E — Upper Pull + Metabolic Finisher (KB 8kg)",
+    short: "E · ดึง + Finisher",
     format: "straight sets 4 ท่าแรก แล้วปิดท้ายด้วย circuit · ~35 นาที",
+    mode: "straight",
+    defaultRounds: 3,
     items: [
-      { key: "kb-row", dose: "3-4 × 8-12/ข้าง" },
-      { key: "inverted-row", dose: "3 เซต · RIR 2-3" },
-      { key: "kb-halo", dose: "3 × 6-8/ทิศ" },
-      { key: "kb-curl", dose: "2-3 × 10-15" },
+      { key: "kb-row", dose: "3-4 × 8-12/ข้าง", sets: 4, reps: [8, 12] },
+      { key: "inverted-row", dose: "3 เซต · RIR 2-3", sets: 3 },
+      { key: "kb-halo", dose: "3 × 6-8/ทิศ", sets: 3, reps: [6, 8] },
+      { key: "kb-curl", dose: "2-3 × 10-15", sets: 3, reps: [10, 15] },
     ],
-    finisher:
-      "Finisher circuit 2-3 รอบ (พัก 45-60 วิ/รอบ): KB Deadlift 8 · KB Single-arm Row 6/ข้าง · Push-up 6-10 · Dead Bug 6-8/ข้าง · Plank 20-30 วิ — คุม HR ไม่เกิน Z3 ต้น",
+    finisher: {
+      note: "Finisher circuit 2-3 รอบ (พัก 45-60 วิ/รอบ): KB Deadlift 8 · KB Single-arm Row 6/ข้าง · Push-up 6-10 · Dead Bug 6-8/ข้าง · Plank 20-30 วิ — คุม HR ไม่เกิน Z3 ต้น",
+      items: [
+        { key: "kb-deadlift", dose: "8 ครั้ง", sets: 3, reps: [8, 8] },
+        { key: "kb-row", dose: "6 ครั้ง/ข้าง", sets: 3, reps: [6, 6] },
+        { key: "push-up", dose: "6-10 ครั้ง", sets: 3, reps: [6, 10] },
+        { key: "dead-bug", dose: "6-8 ครั้ง/ข้าง", sets: 3, reps: [6, 8] },
+        { key: "plank", dose: "ค้าง 20-30 วิ", sets: 3, hold: [20, 30] },
+      ],
+    },
   },
 ];
 
 export const movesByKey = new Map(strengthMoves.map((m) => [m.key, m]));
+export const sessionsById = new Map(strengthSessions.map((s) => [s.id, s]));
 
-/** ดึงตัวอักษร session (A-E) ออกจากข้อความ เช่น "Session D — สัปดาห์ที่ 2..." */
-export function sessionIdFromText(...texts: (string | null | undefined)[]): StrengthSession["id"] | null {
+/** ดึงชุดออกจากข้อความแผน เช่น "Session D — สัปดาห์ที่ 2..." หรือ "Micro-strength ชุด A" */
+export function sessionIdFromText(...texts: (string | null | undefined)[]): SessionId | null {
   for (const text of texts) {
+    const micro = text?.match(/micro-strength\s*ชุด\s*([AB])/i);
+    if (micro) return micro[1].toUpperCase() === "A" ? "MA" : "MB";
     const hit = text?.match(/session\s*([A-E])\b/i);
-    if (hit) return hit[1].toUpperCase() as StrengthSession["id"];
+    if (hit) return hit[1].toUpperCase() as SessionId;
   }
   return null;
+}
+
+/** จำนวนรอบที่แผนวันนั้นระบุ เช่น "W52 **2 รอบ (~10 นาที)**" → 2 */
+export function roundsFromText(text: string | null | undefined): number | null {
+  const hit = text?.match(/(\d)\s*รอบ/);
+  const n = hit ? Number(hit[1]) : 0;
+  return n >= 1 && n <= 4 ? n : null;
 }
