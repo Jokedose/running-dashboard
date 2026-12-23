@@ -79,6 +79,11 @@ export type RunLog = {
   temperature_c: number | null;
   humidity_percent: number | null;
   weather: string | null;
+  /** สภาพ ณ เวลาวิ่ง — optional เพราะฐานที่ยังไม่ apply migration 016 ไม่มีคอลัมน์เหล่านี้ */
+  feels_like_c?: number | null;
+  wind_kmh?: number | null;
+  /** ค่าประเมินจากแบบจำลอง Open-Meteo ที่กึ่งกลางเวลาวิ่ง ไม่ใช่ค่าจากเครื่องวัด */
+  pm25_ugm3?: number | null;
   shoe_slug: string | null;
   rpe: string | null;
   pain: string | null;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assessPm25, summarizeDailyPm25 } from "../src/utils/airQuality";
+import { assessPm25, pm25RunLabel, summarizeDailyPm25 } from "../src/utils/airQuality";
 
 describe("assessPm25", () => {
   test("แบ่งเกณฑ์ PM2.5 <25 ปลอดภัย และไล่ระดับ 4 สีถูกต้อง", () => {
@@ -44,5 +44,14 @@ describe("summarizeDailyPm25", () => {
       bestWindow: "เย็นดีกว่า",
     });
     expect(days[1].assessment.level).toBe("high");
+  });
+});
+
+describe("pm25RunLabel", () => {
+  test("ป้ายของรอบที่วิ่งไปแล้วใช้เกณฑ์เดียวกับ assessPm25", () => {
+    expect(pm25RunLabel(18.1)).toBe("ฝุ่นน้อย");
+    expect(pm25RunLabel(29)).toBe("ปานกลาง");
+    expect(pm25RunLabel(47.7)).toBe("เกินมาตรฐานไทย");
+    expect(pm25RunLabel(51.8)).toBe("ฝุ่นสูงมาก");
   });
 });

@@ -78,6 +78,11 @@ export function assessPm25(pm25: number | null | undefined): Pm25Assessment {
   };
 }
 
+/** ป้ายสั้นของค่าฝุ่นในรอบที่วิ่งไปแล้ว — ใช้เกณฑ์เดียวกับ assessPm25 แต่ไม่ใช่คำแนะนำให้ไปวิ่ง */
+export function pm25RunLabel(pm25: number): string {
+  return { safe: "ฝุ่นน้อย", moderate: "ปานกลาง", caution: "เกินมาตรฐานไทย", high: "ฝุ่นสูงมาก" }[assessPm25(pm25).level];
+}
+
 export type DailyPm25Summary = {
   date: string;
   weekdayLabel: string;

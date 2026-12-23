@@ -8,6 +8,7 @@ import { Panel } from "../components/Panel";
 import { RunLaps } from "../components/RunLaps";
 import type { DashboardData, RunLog, SessionCriteria } from "../types";
 import { isEstimatedRunKcal, runKcalSourceLabel, totalRunKcal } from "../utils/energy";
+import { pm25RunLabel } from "../utils/airQuality";
 import { evaluateRun, type RunEvaluation } from "../utils/evaluate";
 import { km, minutes, pace, percent, sessionLabel } from "../utils/format";
 import { painLevel } from "../utils/session";
@@ -162,13 +163,17 @@ function RunDetailModal({ run, criteria, onClose }: { run: RunLog; criteria: Ses
 
         <RunLaps laps={run.laps} />
 
-        {(run.weather || run.temperature_c != null || run.humidity_percent != null) && (
+        {(run.weather || run.temperature_c != null || run.humidity_percent != null || run.pm25_ugm3 != null) && (
           <div className="cal-block" style={{ borderLeftColor: "#5aa9e6" }}>
-            <span className="cal-block-title">🌤 Environment</span>
+            <span className="cal-block-title">🌤 สภาพอากาศตอนวิ่ง</span>
             <div className="cal-data-grid">
               {run.weather && <DataRow label="อากาศ" value={thaiText(run.weather)} />}
-              {run.temperature_c != null && <DataRow label="อุณหภูมิ" value={`${run.temperature_c}°C`} />}
+              {run.temperature_c != null && <DataRow label="อุณหภูมิ" value={`${run.temperature_c}°C${run.feels_like_c != null ? ` · รู้สึกเหมือน ${run.feels_like_c}°C` : ""}`} />}
               {run.humidity_percent != null && <DataRow label="ความชื้น" value={`${run.humidity_percent}%`} />}
+              {run.wind_kmh != null && <DataRow label="ลม" value={`${run.wind_kmh} km/h`} />}
+              {run.pm25_ugm3 != null && (
+                <DataRow label="PM2.5 (ประเมิน)" value={`${run.pm25_ugm3} µg/m³ · ${pm25RunLabel(run.pm25_ugm3)}`} />
+              )}
             </div>
           </div>
         )}
