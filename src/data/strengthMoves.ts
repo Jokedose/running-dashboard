@@ -2,7 +2,9 @@
 // (Session A/B/C/D/E) และ Micro-strength ชุด A/B จาก plans/strength-schedule.md
 //
 // ภาพสาธิตหลักเป็นหุ่นเคลื่อนไหวที่วาดเอง (data/strengthFigures.ts) ครบทุกท่าและถือ KB จริง
-// frames = รูปคนจริงจาก yuhonas/free-exercise-db (Public Domain) แสดงเสริมตอนกดขยาย
+// clip = คลิปสั้นจาก Pexels · art() = ลายเส้น Everkinetic (CC BY-SA 4.0) · ที่มาทั้งหมดใน public/media/CREDITS.md
+// frames() = รูปจาก yuhonas/free-exercise-db ซึ่ง README เตือนว่าสิทธิ์ของ "รูป" ยังไม่ยืนยัน (Unlicense ครอบเฉพาะ JSON)
+// — อย่าเพิ่มท่าใหม่จากคลังนี้
 // ท่าที่ dataset ไม่มีรูปให้ frames = null — ไม่ใส่รูปท่าอื่นมาแทน เพราะรูปผิดท่าอันตรายกว่าไม่มีรูป
 
 export type MoveGroup = "core" | "push" | "pull" | "posterior" | "progression";
@@ -20,6 +22,7 @@ export type StrengthMove = {
   /** หมายเหตุเวลารูปในคลังไม่ตรงอุปกรณ์จริงของเรา (KB 8kg) */
   imageNote?: string;
   frames: [string, string] | null;
+  clip?: { src: string; poster: string };
 };
 
 export const MOVE_GROUP_LABEL: Record<MoveGroup, string> = {
@@ -33,6 +36,10 @@ export const MOVE_GROUP_LABEL: Record<MoveGroup, string> = {
 const FEDB = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises";
 const frames = (dir: string): [string, string] => [`${FEDB}/${dir}/0.jpg`, `${FEDB}/${dir}/1.jpg`];
 
+const MEDIA = `${import.meta.env?.BASE_URL ?? "/"}media`;
+const art = (name: string): [string, string] => [`${MEDIA}/${name}-1.png`, `${MEDIA}/${name}-2.png`];
+const clip = (name: string) => ({ src: `${MEDIA}/${name}.mp4`, poster: `${MEDIA}/${name}.jpg` });
+
 export const strengthMoves: StrengthMove[] = [
   // ---- Core ----
   {
@@ -42,7 +49,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "Core / anti-extension",
     cue: "ศอกใต้ไหล่ · ก้นไม่ตก ไม่โด่ง · เกร็งก้นกับหน้าท้องพร้อมกัน หายใจปกติ",
     shinSafe: true,
-    frames: frames("Plank"),
+    frames: null,
+    clip: clip("plank"),
   },
   {
     key: "side-plank",
@@ -51,7 +59,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Core ด้านข้าง / anti-rotation",
     cue: "ศอกใต้ไหล่ · สะโพกยกเป็นเส้นตรงจากหัวถึงส้นเท้า · อย่าให้สะโพกหล่นไปข้างหน้า",
     shinSafe: true,
-    frames: frames("Side_Bridge"),
+    frames: art("side-plank"),
   },
   {
     key: "dead-bug",
@@ -78,7 +86,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Core / obliques",
     cue: "ศอกเข้าหาเข่าตรงข้ามช้าๆ · อย่าดึงคอ · หลังล่างแนบพื้น",
     shinSafe: true,
-    frames: frames("Air_Bike"),
+    frames: art("bicycle-crunch"),
   },
   {
     key: "crunch",
@@ -87,7 +95,9 @@ export const strengthMoves: StrengthMove[] = [
     target: "หน้าท้องส่วนหน้า",
     cue: "ยกแค่สะบักพ้นพื้น · คางห่างอกหนึ่งกำปั้น ไม่ดึงคอ · หายใจออกตอนขึ้น",
     shinSafe: true,
-    frames: frames("Crunches"),
+    frames: null,
+    clip: clip("crunch"),
+    imageNote: "คนในคลิปยกตัวสูงกว่าที่แนะนำ ของเรายกแค่สะบักพ้นพื้นพอ",
   },
   {
     key: "reverse-crunch",
@@ -96,7 +106,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "หน้าท้องส่วนล่าง",
     cue: "ม้วนก้นขึ้นจากพื้นด้วยหน้าท้อง ไม่เหวี่ยงขา · ลงช้าๆ · หลังล่างไม่แอ่น",
     shinSafe: true,
-    frames: frames("Reverse_Crunch"),
+    frames: art("reverse-crunch"),
   },
   {
     key: "russian-twist",
@@ -105,7 +115,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "หน้าท้องด้านข้าง / การหมุนลำตัว",
     cue: "เอนหลังเล็กน้อย หลังตรง · หมุนทั้งอก ไม่ใช่แค่แขน · ปวดหลังล่างให้ตั้งตัวตรงขึ้น",
     shinSafe: true,
-    frames: frames("Russian_Twist"),
+    frames: null,
   },
   {
     key: "standing-knee-drive",
@@ -124,7 +134,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "อก / ไหล่หน้า / ไตรเซป",
     cue: "ลำตัวเป็นแผ่นเดียวกับ plank · ศอกเฉียง ~45° ไม่กางตั้งฉาก · ลงจนอกเกือบแตะ",
     shinSafe: true,
-    frames: frames("Pushups"),
+    frames: art("push-up"),
   },
   {
     key: "kb-floor-press",

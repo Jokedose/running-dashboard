@@ -848,6 +848,25 @@ button.kb-day-thumb {
   color: var(--color-muted);
 }
 
+.fatloss-media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.08));
+}
+
+.kb-preview small,
+.fatloss-credit {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.fatloss-credit a {
+  color: inherit;
+}
+
 button.kb-preview-fig {
   width: 100%;
   aspect-ratio: 4 / 3;

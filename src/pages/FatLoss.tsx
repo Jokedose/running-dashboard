@@ -3,6 +3,7 @@ import { Beer, Check, Play } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ChartTooltip, chartAxis, chartColors, chartGrid } from "../components/ChartKit";
 import { MoveFigure } from "../components/MoveFigure";
+import { MoveMedia } from "../components/MoveMedia";
 import { PageSummary } from "../components/PageSummary";
 import { Panel } from "../components/Panel";
 import { ProgressBar } from "../components/ProgressBar";
@@ -79,15 +80,26 @@ function BellyWorkout({ hrvLow }: { hrvLow: boolean }) {
           const move = movesByKey.get(item.key)!;
           return (
             <div key={item.key}>
-              <MoveFigure moveKey={item.key} label={move.name} animate className="kb-preview-fig" />
+              {move.clip || move.frames ? (
+                <MoveMedia move={move} className="fatloss-media" />
+              ) : (
+                <MoveFigure moveKey={item.key} label={move.name} animate className="fatloss-media" />
+              )}
               <strong>{move.name}</strong>
               <span>{item.dose}</span>
+              {move.imageNote && <small>{move.imageNote}</small>}
             </div>
           );
         })}
       </div>
       <p className="chart-note">
         สัปดาห์ 1–2 เล่น 2 รอบ · สัปดาห์ 3–4 เล่น 3 รอบ · จากนั้น 4 รอบ · ให้ยังพูดเป็นประโยคสั้นได้ · เจ็บหน้าแข้งหรือหลังล่างให้หยุด
+      </p>
+      <p className="chart-note fatloss-credit">
+        คลิป: <a href="https://www.pexels.com/video/man-sport-athlete-exercise-4110019/" target="_blank" rel="noreferrer">Crunch</a>{" · "}
+        <a href="https://www.pexels.com/video/a-man-and-a-woman-exercising-on-the-floor-6740240/" target="_blank" rel="noreferrer">Plank</a> จาก Pexels ·
+        ลายเส้น: <a href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer">Everkinetic</a>{" "}
+        (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>, ปรับขนาด)
       </p>
       {playing && <WorkoutPlayer session={session} rounds={rounds} onClose={() => setPlaying(false)} />}
     </Panel>
