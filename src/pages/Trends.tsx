@@ -287,7 +287,7 @@ export function Trends({ data }: { data: DashboardData }) {
             </div>
           ) : (
             <div style={{ fontSize: "0.75rem", color: "var(--color-muted)", marginTop: 4 }}>
-              อากาศร้อนขึ้น → drift มักสูงขึ้น — ใช้ประเมินว่าควรลด pace ล่วงหน้าตอนอากาศร้อนแค่ไหน
+              แต่ละจุด = 1 รอบ รวมทุกประเภทการซ้อมและทุกเพซ — ถ้าจุดกระจายไม่เรียงขึ้นทางขวา แปลว่าความร้อนอย่างเดียวยังอธิบาย drift ไม่ได้
             </div>
           )}
         </Panel>
