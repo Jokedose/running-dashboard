@@ -236,6 +236,11 @@ export function Strength({ data }: { data: DashboardData }) {
           <input type="checkbox" checked={safeOnly} onChange={(e) => setSafeOnly(e.target.checked)} />
           แสดงเฉพาะท่าที่เล่นได้ระหว่างหน้าแข้งขวา OPEN
         </label>
+        <p className="chart-note fatloss-credit">
+          คลิป: <a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Pexels</a> · ลายเส้น:{" "}
+          <a href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer">Everkinetic</a>{" "}
+          (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>, ปรับขนาด)
+        </p>
         <p className="chart-note" style={{ marginTop: 8 }}>
           🩹 ระหว่างขาขวายัง OPEN: เล่นได้เฉพาะ Micro A/B และ Session A · C · D · E — งด Session B ทั้งชุด
           (Goblet Squat) และงด lunge / step-up / ท่ากระโดด / calf-tibialis raise แบบมีโหลด

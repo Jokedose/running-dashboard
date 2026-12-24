@@ -3,9 +3,8 @@
 //
 // ภาพสาธิตหลักเป็นหุ่นเคลื่อนไหวที่วาดเอง (data/strengthFigures.ts) ครบทุกท่าและถือ KB จริง
 // clip = คลิปสั้นจาก Pexels · art() = ลายเส้น Everkinetic (CC BY-SA 4.0) · ที่มาทั้งหมดใน public/media/CREDITS.md
-// frames() = รูปจาก yuhonas/free-exercise-db ซึ่ง README เตือนว่าสิทธิ์ของ "รูป" ยังไม่ยืนยัน (Unlicense ครอบเฉพาะ JSON)
-// — อย่าเพิ่มท่าใหม่จากคลังนี้
-// ท่าที่ dataset ไม่มีรูปให้ frames = null — ไม่ใส่รูปท่าอื่นมาแทน เพราะรูปผิดท่าอันตรายกว่าไม่มีรูป
+// ท่าที่ไม่มีสื่อตรงท่าให้ frames = null — ไม่ใส่รูปท่าอื่นมาแทน เพราะรูปผิดท่าอันตรายกว่าไม่มีรูป
+// (ไม่ใช้รูปจาก yuhonas/free-exercise-db: Unlicense ครอบเฉพาะ JSON สิทธิ์ของรูปยังไม่ยืนยัน)
 
 export type MoveGroup = "core" | "push" | "pull" | "posterior" | "progression";
 
@@ -32,9 +31,6 @@ export const MOVE_GROUP_LABEL: Record<MoveGroup, string> = {
   posterior: "Lower posterior chain (shin-safe)",
   progression: "ท่าเสริม — progression ในอนาคต",
 };
-
-const FEDB = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises";
-const frames = (dir: string): [string, string] => [`${FEDB}/${dir}/0.jpg`, `${FEDB}/${dir}/1.jpg`];
 
 const MEDIA = `${import.meta.env?.BASE_URL ?? "/"}media`;
 const art = (name: string): [string, string] => [`${MEDIA}/${name}-1.png`, `${MEDIA}/${name}-2.png`];
@@ -68,7 +64,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Core deep stabilizer (ปลอดภัยกับหลังล่าง)",
     cue: "หลังล่างแนบพื้นตลอด · ยืดแขน-ขาตรงข้ามพร้อมกันช้าๆ · หลังเริ่มแอ่นเมื่อไหร่คือสุดช่วงแล้ว",
     shinSafe: true,
-    frames: frames("Dead_Bug"),
+    frames: null,
   },
   {
     key: "bird-dog",
@@ -143,7 +139,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "อก / ไตรเซป + core anti-rotation",
     cue: "นอนหงาย ต้นแขนแตะพื้นเบาๆ ทุกครั้ง · อีกมือแนบลำตัวกันตัวบิด",
     shinSafe: true,
-    frames: frames("One-Arm_Kettlebell_Floor_Press"),
+    frames: null,
   },
   {
     key: "pike-push-up",
@@ -161,8 +157,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "ไหล่ / ไตรเซป",
     cue: "เกร็งก้น+ท้องกันแอ่นหลัง · ดันตรงขึ้นจนแขนล็อก · ห้ามย่อขาช่วย",
     shinSafe: true,
-    imageNote: "ภาพในคลังเป็นเวอร์ชันดันเฉียงออกข้าง — ของเราดันตรงขึ้นเหนือศีรษะ",
-    frames: frames("One-Arm_Kettlebell_Military_Press_To_The_Side"),
+    imageNote: "ภาพเป็นดัมเบล — ของเราถือ KB ข้างเดียว",
+    frames: art("kb-overhead-press"),
   },
   // ---- Upper pull ----
   {
@@ -172,7 +168,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "หลังกลาง / lat / ไบเซป",
     cue: "หลังตรงขนานพื้น · ดึงศอกเข้าสะโพก บีบสะบักค้าง 1 วิ · ลำตัวไม่บิดตาม",
     shinSafe: true,
-    frames: frames("One-Arm_Kettlebell_Row"),
+    frames: null,
   },
   {
     key: "inverted-row",
@@ -181,7 +177,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "หลัง / ไบเซป ด้วยน้ำหนักตัว",
     cue: "ตัวตรงเป็น plank กลับหัว · ดึงอกเข้าหาขอบโต๊ะ · เท้าเลื่อนเข้ามาถ้าหนักเกิน",
     shinSafe: true,
-    frames: frames("Inverted_Row"),
+    imageNote: "ภาพใช้บาร์ — ของเราจับขอบโต๊ะที่แข็งแรง",
+    frames: art("inverted-row"),
   },
   {
     key: "kb-halo",
@@ -199,8 +196,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "ไบเซป",
     cue: "ศอกแนบลำตัว · ยกด้วยแขนล้วน ไม่เหวี่ยงสะโพก · ลงช้ากว่าขึ้น",
     shinSafe: true,
-    imageNote: "ภาพในคลังเป็นดัมเบล — ของเราจับ KB ตัวเดียวสองมือ",
-    frames: frames("Dumbbell_Bicep_Curl"),
+    imageNote: "ภาพเป็นดัมเบลสองข้าง — ของเราจับ KB ตัวเดียวสองมือ",
+    frames: art("kb-curl"),
   },
   // ---- Lower posterior chain ----
   {
@@ -210,7 +207,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Glute / hamstring",
     cue: "ดันผ่านส้นเท้า · บีบก้นค้างบนสุด 2 วิ · อย่าแอ่นหลังแทนการใช้ก้น",
     shinSafe: true,
-    frames: frames("Butt_Lift_Bridge"),
+    frames: art("glute-bridge"),
   },
   {
     key: "single-leg-glute-bridge",
@@ -219,7 +216,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Glute ข้างเดียว — แก้ความไม่สมดุลซ้าย-ขวา",
     cue: "ขาลอยงอเข่า 90° · สะโพกสองข้างสูงเท่ากัน ห้ามเอียง · ดันผ่านส้นเท้าข้างที่ยัน",
     shinSafe: true,
-    frames: frames("Single_Leg_Glute_Bridge"),
+    frames: null,
   },
   {
     key: "kb-rdl",
@@ -228,8 +225,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "Hamstring / glute / หลังล่าง — ตรงกับ stride การวิ่ง",
     cue: "เข่างอเล็กน้อยค้างไว้ · ดันสะโพกไปหลัง KB เลียดขา · รู้สึกตึงหลังต้นขาคือถูก",
     shinSafe: true,
-    imageNote: "ภาพในคลังเป็นบาร์เบล — ของเราถือ KB สองมือ ท่วงท่าเดียวกัน",
-    frames: frames("Romanian_Deadlift"),
+    imageNote: "ภาพเป็นดัมเบล — ของเราถือ KB สองมือ",
+    frames: art("kb-rdl"),
   },
   {
     key: "kb-deadlift",
@@ -238,8 +235,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Posterior chain รวม",
     cue: "KB อยู่ระหว่างเท้า · ย่อสะโพกลงจับ หลังตรง · ยืนขึ้นด้วยก้น ไม่ใช่หลังล่าง",
     shinSafe: true,
-    imageNote: "ภาพในคลังเป็นบาร์เบลท่า sumo — ของเราวาง KB ระหว่างเท้าแทน",
-    frames: frames("Sumo_Deadlift"),
+    frames: null,
   },
   {
     key: "clamshell",
@@ -286,7 +282,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "ถือ KB ระดับอก ศอกชิดลำตัว · ลงจนสบายโดยส้นเท้าไม่ลอย",
     shinSafe: false,
     warn: "ท่วงท่าเดียวกับที่ทำให้ปวด 15 ส.ค. และตึง 18 ส.ค. — งดตราบใดที่หน้าแข้งขวายัง OPEN",
-    frames: frames("Goblet_Squat"),
+    frames: null,
   },
   {
     key: "kb-rear-lunge",
@@ -296,7 +292,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "ก้าวถอยหลัง เข่าหน้าไม่เลยปลายเท้า · ลดระยะก้าวถ้าขาขวายังตึง",
     shinSafe: false,
     warn: "ห้ามระหว่างหน้าแข้งขวา OPEN — ใส่ได้เมื่อไม่มีอาการต่อเนื่องอย่างน้อย 2 สัปดาห์",
-    frames: frames("Dumbbell_Rear_Lunge"),
+    frames: art("kb-rear-lunge"),
   },
   {
     key: "kb-suitcase-carry",
@@ -306,8 +302,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "ถือ KB ข้างเดียว เดินตัวตรง · ไหล่สองข้างระดับเดียวกัน ห้ามเอียงตาม",
     shinSafe: false,
     warn: "เป็นท่าเดิน-ลงน้ำหนักขา — รอจนพ้น OPEN ก่อน",
-    imageNote: "ภาพในคลังเป็น farmer's walk สองมือ — ของเราถือข้างเดียวทีละข้าง",
-    frames: frames("Farmers_Walk"),
+    frames: null,
   },
   {
     key: "mountain-climber",
@@ -317,7 +312,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "ตัว plank · ดึงเข่าเข้าอกสลับเร็ว สะโพกไม่เด้งขึ้นลง",
     shinSafe: false,
     warn: "ปลายเท้ากระแทกพื้นซ้ำๆ — เลี่ยงระหว่างหน้าแข้งขวายังมีอาการ",
-    frames: frames("Mountain_Climbers"),
+    frames: null,
   },
   {
     key: "bodyweight-squat",
@@ -327,7 +322,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "เท้ากว้างเท่าสะโพก · ดันสะโพกไปหลังก่อนงอเข่า · ส้นเท้าติดพื้น",
     shinSafe: false,
     warn: "ลงน้ำหนักขาแบบยืน + งอข้อเท้า — ใส่กลับได้หลังพ้น OPEN",
-    frames: frames("Bodyweight_Squat"),
+    frames: null,
   },
 ];
 
