@@ -63,6 +63,7 @@ const ANALYTICS_TABS: SubTabOption<AnalyticsTab>[] = [
 const BODY_TABS: SubTabOption<BodyTab>[] = [
   { key: "injury", label: "Injury", href: "#/body/injury" },
   { key: "strength", label: "Strength", href: "#/body/strength" },
+  { key: "fatloss", label: "Fat loss", href: "#/body/fatloss" },
   { key: "profile", label: "Profile", href: "#/body/profile" },
 ];
 
@@ -95,6 +96,7 @@ const Reports = lazy(() => import("./pages/Reports").then((module) => ({ default
 const Trends = lazy(() => import("./pages/Trends").then((module) => ({ default: module.Trends })));
 const Zone2 = lazy(() => import("./pages/Zone2").then((module) => ({ default: module.Zone2 })));
 const Profile = lazy(() => import("./pages/Profile").then((module) => ({ default: module.Profile })));
+const FatLoss = lazy(() => import("./pages/FatLoss").then((module) => ({ default: module.FatLoss })));
 const Load = lazy(() => import("./pages/Load").then((module) => ({ default: module.Load })));
 const Injury = lazy(() => import("./pages/Injury").then((module) => ({ default: module.Injury })));
 const Strength = lazy(() => import("./pages/Strength").then((module) => ({ default: module.Strength })));
@@ -320,11 +322,13 @@ function App() {
     }
     if (route === "body") {
       const activeTab: BodyTab =
-        tab === "strength" || tab === "profile" ? tab : "injury";
+        tab === "strength" || tab === "fatloss" || tab === "profile" ? tab : "injury";
       return (
         <HubShell tabs={BODY_TABS} activeTab={activeTab} ariaLabel="Body sections">
           {activeTab === "strength" ? (
             <Strength data={activeData} />
+          ) : activeTab === "fatloss" ? (
+            <FatLoss data={activeData} />
           ) : activeTab === "profile" ? (
             <Profile data={activeData} onSaved={isDemo ? () => {} : fetchData} readOnly={isDemo} />
           ) : (
