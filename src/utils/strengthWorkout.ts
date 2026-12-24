@@ -43,7 +43,7 @@ function workSteps(item: SessionItem, set: number, sets: number, finisher: boole
 export function buildWorkout(session: StrengthSession, rounds: number): WorkoutStep[] {
   const steps: WorkoutStep[] = [];
   const add = (reason: RestStep["reason"], work: WorkStep[]) => {
-    steps.push({ kind: "rest", reason: steps.length === 0 ? "start" : reason, seconds: steps.length === 0 ? REST.start : REST[reason] });
+    steps.push({ kind: "rest", reason: steps.length === 0 ? "start" : reason, seconds: steps.length === 0 ? REST.start : reason === "move" ? (session.moveRest ?? REST.move) : REST[reason] });
     work.forEach((step, i) => {
       if (i > 0) steps.push({ kind: "rest", reason: "side", seconds: REST.side });
       steps.push(step);

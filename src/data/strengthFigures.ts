@@ -54,6 +54,47 @@ export const strengthFigures: Record<string, MoveFigureSpec> = {
       return [a, swap(a)];
     })(),
   },
+  crunch: {
+    tempo: 3,
+    view: "floor",
+    props: mat,
+    beats: [1.2, 1.8],
+    keys: [
+      { hip: [98, 114], torso: 180, ...both([44, 104], [128, 116]) },
+      { hip: [98, 114], torso: 206, head: 18, ...both([50, 84], [128, 116]) },
+    ],
+  },
+  "reverse-crunch": {
+    tempo: 3.5,
+    view: "floor",
+    props: mat,
+    beats: [1.3, 2.2],
+    keys: [
+      { hip: [100, 114], torso: 180, ...both([92, 117], [134, 92], -40), e1: [76, 117], e2: [76, 117] },
+      { hip: [97, 105], torso: 169, head: 11, ...both([92, 117], [104, 70], -80), e1: [76, 117], e2: [76, 117] },
+    ],
+  },
+  "russian-twist": {
+    tempo: 3,
+    view: "floor",
+    props: mat,
+    sides: "alternate",
+    keys: [
+      { hip: [88, 114], torso: -112, ...both([106, 84], [132, 116], -25) },
+      { hip: [88, 114], torso: -112, ...both([88, 104], [132, 116], -25) },
+      { hip: [88, 114], torso: -112, ...both([106, 84], [132, 116], -25) },
+      { hip: [88, 114], torso: -112, ...both([110, 104], [132, 116], -25) },
+    ],
+  },
+  "standing-knee-drive": {
+    tempo: 2.2,
+    sides: "alternate",
+    keys: (() => {
+      const up: Pose = { ...stand, h1: [110, 18], h2: [110, 18] };
+      const drive: Pose = { ...up, torso: -80, h1: [116, 24], h2: [116, 24], f1: [118, 86], toe1: 30 };
+      return [up, drive, up, swap(drive)];
+    })(),
+  },
   "push-up": { tempo: 3, view: "floor", props: mat, beats: [1.8, 1.2], keys: [pushTop, pushLow] },
   "kb-floor-press": {
     tempo: 3.5,

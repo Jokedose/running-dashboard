@@ -4818,6 +4818,24 @@ button.pm25-refresh-btn:hover:not(:disabled) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.fatloss-plan {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fatloss-alert {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(176, 134, 66, 0.32);
+  border-radius: var(--radius);
+  background: rgba(250, 244, 230, 0.65);
+}
+
+.fatloss-plan li,
 .fatloss-stages li,
 .fatloss-guards > div {
   display: grid;
@@ -4830,6 +4848,7 @@ button.pm25-refresh-btn:hover:not(:disabled) {
   background: #ffffff;
 }
 
+.fatloss-plan li.current,
 .fatloss-stages li.current {
   border-color: var(--color-primary);
 }
@@ -4857,7 +4876,21 @@ button.pm25-refresh-btn:hover:not(:disabled) {
 
 @media (max-width: 680px) {
   .fatloss-stages,
-  .fatloss-guards {
+  .fatloss-guards,
+  .fatloss-plan {
     grid-template-columns: 1fr;
   }
+
+  .fatloss-plan li {
+    grid-template-columns: 64px 1fr;
+    align-items: baseline;
+  }
+
+  .fatloss-plan small {
+    grid-column: 2;
+  }
+}
+
+.fatloss-plan + .chart-note a {
+  color: var(--color-primary);
 }

@@ -80,6 +80,42 @@ export const strengthMoves: StrengthMove[] = [
     shinSafe: true,
     frames: frames("Air_Bike"),
   },
+  {
+    key: "crunch",
+    name: "Crunch",
+    group: "core",
+    target: "หน้าท้องส่วนหน้า",
+    cue: "ยกแค่สะบักพ้นพื้น · คางห่างอกหนึ่งกำปั้น ไม่ดึงคอ · หายใจออกตอนขึ้น",
+    shinSafe: true,
+    frames: frames("Crunches"),
+  },
+  {
+    key: "reverse-crunch",
+    name: "Reverse Crunch",
+    group: "core",
+    target: "หน้าท้องส่วนล่าง",
+    cue: "ม้วนก้นขึ้นจากพื้นด้วยหน้าท้อง ไม่เหวี่ยงขา · ลงช้าๆ · หลังล่างไม่แอ่น",
+    shinSafe: true,
+    frames: frames("Reverse_Crunch"),
+  },
+  {
+    key: "russian-twist",
+    name: "Russian Twist (มือเปล่า ส้นเท้าแตะพื้น)",
+    group: "core",
+    target: "หน้าท้องด้านข้าง / การหมุนลำตัว",
+    cue: "เอนหลังเล็กน้อย หลังตรง · หมุนทั้งอก ไม่ใช่แค่แขน · ปวดหลังล่างให้ตั้งตัวตรงขึ้น",
+    shinSafe: true,
+    frames: frames("Russian_Twist"),
+  },
+  {
+    key: "standing-knee-drive",
+    name: "ยืนยกเข่าแตะศอก (ไม่กระโดด)",
+    group: "core",
+    target: "คาร์ดิโอเบา + หน้าท้องด้านข้าง",
+    cue: "ยกเข่าหาศอกฝั่งตรงข้าม · วางเท้าเบาเต็มฝ่าเท้า ห้ามกระโดด · เกร็งท้องตอนเข่าขึ้น",
+    shinSafe: true,
+    frames: null,
+  },
   // ---- Upper push ----
   {
     key: "push-up",
@@ -300,7 +336,7 @@ export type SessionItem = {
   // ไม่มีทั้ง reps และ hold = ทำจนเหลือแรงอีก 2-3 ครั้ง (RIR) ผู้เล่นกดจบเอง
 };
 
-export type SessionId = "A" | "B" | "C" | "D" | "E" | "MA" | "MB";
+export type SessionId = "BELLY" | "A" | "B" | "C" | "D" | "E" | "MA" | "MB";
 
 export type StrengthSession = {
   id: SessionId;
@@ -311,6 +347,8 @@ export type StrengthSession = {
   /** circuit = วนครบทุกท่าแล้วเริ่มรอบใหม่ · straight = ทำท่าเดียวให้ครบเซตก่อน */
   mode: "circuit" | "straight";
   defaultRounds: number;
+  /** วินาทีพักระหว่างท่า — ไม่ระบุ = ค่ากลางของโหมดเล่นตาม */
+  moveRest?: number;
   /** true = งดทั้งชุดระหว่างหน้าแข้งขวา OPEN */
   suspended?: string;
   items: SessionItem[];
@@ -319,6 +357,23 @@ export type StrengthSession = {
 
 // ลำดับ/จำนวนครั้งตาม rules/kettlebell-core-strength.md และ plans/strength-schedule.md (running-results)
 export const strengthSessions: StrengthSession[] = [
+  {
+    id: "BELLY",
+    title: "ชุดลดพุง — หน้าท้อง + คาร์ดิโอ (ไม่กระโดด ไม่ใช้ KB)",
+    short: "ลดพุง",
+    format: "circuit 2-4 รอบ · พักสั้น 8 วิ ระหว่างท่า ให้หน้าท้องทำงานต่อเนื่อง",
+    mode: "circuit",
+    defaultRounds: 2,
+    moveRest: 8,
+    items: [
+      { key: "standing-knee-drive", dose: "15-20 ครั้ง/ข้าง", sets: 4, reps: [15, 20] },
+      { key: "crunch", dose: "12-15 ครั้ง", sets: 4, reps: [12, 15] },
+      { key: "russian-twist", dose: "10-15 ครั้ง/ข้าง", sets: 4, reps: [10, 15] },
+      { key: "reverse-crunch", dose: "8-12 ครั้ง", sets: 4, reps: [8, 12] },
+      { key: "bicycle-crunch", dose: "8-12 ครั้ง/ข้าง", sets: 4, reps: [8, 12] },
+      { key: "plank", dose: "ค้าง 20-30 วิ", sets: 4, hold: [20, 30] },
+    ],
+  },
   {
     id: "MA",
     title: "Micro-strength ชุด A (หลังวิ่ง ไม่ใช้ KB)",
@@ -445,6 +500,7 @@ export const sessionsById = new Map(strengthSessions.map((s) => [s.id, s]));
 /** ดึงชุดออกจากข้อความแผน เช่น "Session D — สัปดาห์ที่ 2..." หรือ "Micro-strength ชุด A" */
 export function sessionIdFromText(...texts: (string | null | undefined)[]): SessionId | null {
   for (const text of texts) {
+    if (text?.includes("ชุดลดพุง")) return "BELLY";
     const micro = text?.match(/micro-strength\s*ชุด\s*([AB])/i);
     if (micro) return micro[1].toUpperCase() === "A" ? "MA" : "MB";
     const hit = text?.match(/session\s*([A-E])\b/i);

@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
-import { Beer, Check } from "lucide-react";
+import { Beer, Check, Play } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ChartTooltip, chartAxis, chartColors, chartGrid } from "../components/ChartKit";
+import { MoveFigure } from "../components/MoveFigure";
 import { PageSummary } from "../components/PageSummary";
 import { Panel } from "../components/Panel";
 import { ProgressBar } from "../components/ProgressBar";
+import { WorkoutPlayer } from "../components/WorkoutPlayer";
+import { movesByKey, sessionsById } from "../data/strengthMoves";
 import type { DashboardData } from "../types";
 import { addDays } from "../utils/calendarDates";
 import { todayIso } from "../utils/data";
@@ -18,6 +21,7 @@ import {
   type FatLossModel,
 } from "../utils/fatLoss";
 import { shortDate } from "../utils/format";
+import { buildWorkout, maxRounds, workoutMinutes } from "../utils/strengthWorkout";
 
 const BEER_SIZES = [
   { ml: 330, label: "กระป๋องเล็ก 330 ml" },
@@ -37,6 +41,80 @@ function etaLabel(weeks: { min: number; max: number }, today: string): string {
   const from = monthYear(addDays(today, weeks.min * 7));
   const to = monthYear(addDays(today, weeks.max * 7));
   return from === to ? `ราว ${from}` : `ราว ${from} – ${to}`;
+}
+
+/** ศุกร์ว่างเสมอ และไม่วิ่งติดกันสองวัน ตามกติกาแผนวิ่ง */
+const WEEK_PLAN = [
+  { day: "จันทร์", main: "พัก", extra: "" },
+  { day: "อังคาร", main: "วิ่ง/เดิน 4:1", extra: "Micro A" },
+  { day: "พุธ", main: "ชุดลดพุง", extra: "ปั่นจักรยานหรือเดินเร็ว 30 นาที" },
+  { day: "พฤหัส", main: "วิ่ง/เดิน 4:1", extra: "Micro B" },
+  { day: "ศุกร์", main: "ว่าง", extra: "" },
+  { day: "เสาร์", main: "วิ่งยาว", extra: "ชุดลดพุงหลังวิ่ง" },
+  { day: "อาทิตย์", main: "ชุดลดพุง", extra: "ปั่นจักรยานหรือเดินเร็ว 30 นาที" },
+];
+
+function BellyWorkout({ hrvLow }: { hrvLow: boolean }) {
+  const session = sessionsById.get("BELLY")!;
+  const [rounds, setRounds] = useState(session.defaultRounds);
+  const [playing, setPlaying] = useState(false);
+  const minutes = workoutMinutes(buildWorkout(session, rounds));
+  return (
+    <Panel title="ชุดลดพุง: หน้าท้อง + คาร์ดิโอ" subtitle="ไม่กระโดด ไม่ใช้อุปกรณ์ · เล่นเบาแต่ต่อเนื่อง" className="span-12">
+      {hrvLow && <p className="fatloss-alert">วันนี้ HRV ต่ำ พักก่อน ค่อยเริ่มวันที่ค่ากลับมาปกติ</p>}
+      <div className="kb-start">
+        <div className="kb-pick" role="group" aria-label="จำนวนรอบ">
+          {Array.from({ length: maxRounds(session) }, (_, i) => i + 1).map((n) => (
+            <button key={n} type="button" aria-pressed={n === rounds} onClick={() => setRounds(n)}>
+              {n} รอบ
+            </button>
+          ))}
+        </div>
+        <button type="button" className="kb-start-button" onClick={() => setPlaying(true)}>
+          <Play size={18} /> เริ่มเล่น ~{minutes} นาที
+        </button>
+      </div>
+      <div className="kb-preview">
+        {session.items.map((item) => {
+          const move = movesByKey.get(item.key)!;
+          return (
+            <div key={item.key}>
+              <MoveFigure moveKey={item.key} label={move.name} animate className="kb-preview-fig" />
+              <strong>{move.name}</strong>
+              <span>{item.dose}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="chart-note">
+        สัปดาห์ 1–2 เล่น 2 รอบ · สัปดาห์ 3–4 เล่น 3 รอบ · จากนั้น 4 รอบ · ให้ยังพูดเป็นประโยคสั้นได้ · เจ็บหน้าแข้งหรือหลังล่างให้หยุด
+      </p>
+      {playing && <WorkoutPlayer session={session} rounds={rounds} onClose={() => setPlaying(false)} />}
+    </Panel>
+  );
+}
+
+function WeekPlan() {
+  return (
+    <Panel title="วางในสัปดาห์แบบนี้" subtitle="ตัวอย่างตาราง ยังไม่ได้ลงแผนซ้อม" className="span-12">
+      <ol className="fatloss-plan">
+        {WEEK_PLAN.map((item) => (
+          <li key={item.day} className={`${item.main}${item.extra}`.includes("ชุดลดพุง") ? "current" : undefined}>
+            <span className="body-target-label">{item.day}</span>
+            <strong>{item.main}</strong>
+            {item.extra && <small className="body-target-note">+ {item.extra}</small>}
+          </li>
+        ))}
+      </ol>
+      <p className="chart-note">
+        ในการทดลองกับชาย 16 คน กลุ่มที่วิ่งแล้วต่อด้วยท่าหน้าท้องแบบเบาและต่อเนื่อง ลดไขมันลำตัวมากกว่ากลุ่มที่วิ่งอย่างเดียวราว 0.7 kg ใน 10 สัปดาห์
+        แต่ไขมันรวมลดใกล้กัน จึงต้องทำคู่กับคาร์ดิโอและการกิน{" "}
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10680576/" target="_blank" rel="noreferrer">
+          อ่านงานวิจัย
+        </a>
+      </p>
+    </Panel>
+  );
 }
 
 function StagePanel({ model, today }: { model: FatLossModel; today: string }) {
@@ -196,6 +274,9 @@ export function FatLoss({ data }: { data: DashboardData }) {
     model.rows
       .filter((row) => row[key] != null)
       .map((row) => ({ t: Date.parse(`${row.measured_date}T00:00:00Z`), value: Number(row[key]) }));
+  const hrvLowToday = data.daily.some(
+    (day) => day.log_date === today && (day.tags ?? []).some((tag) => tag.replace(/^#/, "") === "hrv-low"),
+  );
   const fat = toPoints("body_fat_mass_kg");
   const fatGoal = model.baseline.fatKg == null ? null : Number(model.baseline.fatKg.toFixed(1));
   const fatValues = [...fat.map((point) => point.value), ...(fatGoal == null ? [] : [fatGoal])];
@@ -205,7 +286,8 @@ export function FatLoss({ data }: { data: DashboardData }) {
       <PageSummary summary={fatLossSummary(model)} />
 
       <div className="content-grid">
-        {model.stages.length > 0 && <StagePanel model={model} today={today} />}
+        <BellyWorkout hrvLow={hrvLowToday} />
+        <WeekPlan />
 
         <Panel title="สัปดาห์นี้" subtitle="จันทร์–อาทิตย์" className="span-12">
           <div className="fatloss-week">
@@ -276,6 +358,8 @@ export function FatLoss({ data }: { data: DashboardData }) {
           domain={fatValues.length ? [Math.floor(Math.min(...fatValues) - 1), Math.ceil(Math.max(...fatValues) + 1)] : [0, 1]}
           digits={1}
         />
+
+        {model.stages.length > 0 && <StagePanel model={model} today={today} />}
 
         <Panel title="เมื่อไรต้องผ่อน" subtitle="ลดไขมันได้ แต่ต้องไม่แลกกับการวิ่งและการฟื้นของขา" className="span-12">
           <div className="fatloss-guards">

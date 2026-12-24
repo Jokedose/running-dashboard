@@ -260,7 +260,7 @@ export function fatLossSummary(model: FatLossModel): PageSummary {
   return {
     badge: stale ? `ชั่งล่าสุด ${daysSinceWeighIn} วันก่อน` : `ชั่งล่าสุด ${latest.measured_date}`,
     headline: next ? `เป้าถัดไป ${next.targetKg.toFixed(1)} kg · เหลือ ${(current.weightKg - next.targetKg).toFixed(1)} kg` : "ถึงเป้าทุกขั้นแล้ว",
-    detail: "พุงลดจากพลังงานรวมทั้งสัปดาห์ ลดเบียร์และกินตามเป้าเป็นตัวหลัก ส่วนวิ่งกับเวทช่วยเผาและรักษากล้ามเนื้อ",
+    detail: "ทำ 3 อย่างคู่กัน: ชุดลดพุงสัปดาห์ละ 3 ครั้ง · คาร์ดิโอรวม 150 นาที · ลดเบียร์และกินตามเป้า",
     tone: visceral != null && visceral >= VISCERAL_LIMIT ? "warn" : next ? "neutral" : "good",
     facts: [
       { label: "ไขมันช่องท้อง", value: visceral == null ? "-" : `${visceral} (เป้า ${VISCERAL_TARGET})` },
