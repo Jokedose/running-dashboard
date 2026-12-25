@@ -45,6 +45,8 @@ function MoveButton({ move, className, animate, onOpen }: { move: StrengthMove; 
 }
 
 export function Strength({ data }: { data: DashboardData }) {
+  // เคสหน้าแข้งขวาเปิดอยู่ = งดท่าลงโหลดขา · ปิดแล้ว = เล่นได้ทุกชุด
+  const shinOpen = data.injuries.some((injury) => injury.injury_slug === "right-shin" && injury.is_open);
   const [safeOnly, setSafeOnly] = useState(true);
   const [zoom, setZoom] = useState<StrengthMove | null>(null);
   const [picked, setPicked] = useState<SessionId | null>(null);
@@ -54,7 +56,7 @@ export function Strength({ data }: { data: DashboardData }) {
   const ctx = buildTrainingContext(data);
   const isTaper = /taper/i.test(ctx.phase?.phase_name ?? "");
 
-  const list = safeOnly ? strengthMoves.filter((m) => m.shinSafe) : strengthMoves;
+  const list = shinOpen && safeOnly ? strengthMoves.filter((m) => m.shinSafe) : strengthMoves;
 
   // strength_plan คือแผนจริงที่ sync มาจาก running-results ส่วนตาราง Session A-E
   // ข้างล่างเป็นคลังท่าแบบ static (mirror ของ rules/kettlebell-core-strength.md)
@@ -94,8 +96,8 @@ export function Strength({ data }: { data: DashboardData }) {
       >
         <div className="kb-pick" role="group" aria-label="เลือกชุด">
           {strengthSessions.map((item) => (
-            <button key={item.id} type="button" aria-pressed={item.id === session.id} disabled={!!item.suspended} onClick={() => pick(item.id)}>
-              {item.short}{item.suspended ? " (งด)" : ""}
+            <button key={item.id} type="button" aria-pressed={item.id === session.id} disabled={shinOpen && !!item.suspended} onClick={() => pick(item.id)}>
+              {item.short}{shinOpen && item.suspended ? " (งด)" : ""}
             </button>
           ))}
         </div>
@@ -232,18 +234,21 @@ export function Strength({ data }: { data: DashboardData }) {
         title="คลังท่าทั้งหมด"
         subtitle="ท่าทั้งหมดตาม rules/kettlebell-core-strength.md · ภาพถือ KB 8kg ครบทุกท่า · กดภาพเพื่อดูใหญ่และดูภาพประกอบ"
       >
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, cursor: "pointer" }}>
-          <input type="checkbox" checked={safeOnly} onChange={(e) => setSafeOnly(e.target.checked)} />
-          แสดงเฉพาะท่าที่เล่นได้ระหว่างหน้าแข้งขวา OPEN
-        </label>
+        {shinOpen && (
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, cursor: "pointer" }}>
+            <input type="checkbox" checked={safeOnly} onChange={(e) => setSafeOnly(e.target.checked)} />
+            แสดงเฉพาะท่าที่เล่นได้ระหว่างหน้าแข้งขวา OPEN
+          </label>
+        )}
         <p className="chart-note fatloss-credit">
           คลิป: <a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Pexels</a> · ลายเส้น:{" "}
           <a href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer">Everkinetic</a>{" "}
           (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>, ปรับขนาด)
         </p>
         <p className="chart-note" style={{ marginTop: 8 }}>
-          🩹 ระหว่างขาขวายัง OPEN: เล่นได้เฉพาะ Micro A/B และ Session A · C · D · E — งด Session B ทั้งชุด
-          (Goblet Squat) และงด lunge / step-up / ท่ากระโดด / calf-tibialis raise แบบมีโหลด
+          {shinOpen
+            ? "🩹 ระหว่างขาขวายัง OPEN: เล่นได้เฉพาะ Micro A/B และ Session A · C · D · E — งด Session B ทั้งชุด (Goblet Squat) และงด lunge / step-up / ท่ากระโดด / calf-tibialis raise แบบมีโหลด"
+            : "เคสหน้าแข้งขวาปิดแล้ว เล่นได้ทุกชุด · Session B เริ่ม 1 รอบ ใช้ Bodyweight Squat แทน Goblet Squat ก่อน · ตึงหรือปวดหน้าแข้งให้หยุดทันที"}
         </p>
       </Panel>
 
@@ -258,7 +263,7 @@ export function Strength({ data }: { data: DashboardData }) {
               subtitle={isNext ? `📌 รอบถัดไป (${summary.nextSession?.plan_date.slice(5)}) · ${session.format}` : session.format}
               className="span-6"
             >
-              {session.suspended && (
+              {shinOpen && session.suspended && (
                 <p className="chart-note" style={{ color: "#9d1c37", fontWeight: 700 }}>
                   <TriangleAlert size={13} style={{ verticalAlign: "-2px" }} /> {session.suspended}
                 </p>
@@ -272,7 +277,7 @@ export function Strength({ data }: { data: DashboardData }) {
                       <MoveButton move={move} className="kb-day-thumb" onOpen={setZoom} />
                       <span className="kb-day-name">
                         {move.name}
-                        {!move.shinSafe && <TriangleAlert size={12} style={{ marginLeft: 4, verticalAlign: "-1px", color: "#9d1c37" }} />}
+                        {shinOpen && !move.shinSafe && <TriangleAlert size={12} style={{ marginLeft: 4, verticalAlign: "-1px", color: "#9d1c37" }} />}
                       </span>
                       <strong className="kb-day-sets">{item.dose}</strong>
                     </div>
@@ -301,12 +306,12 @@ export function Strength({ data }: { data: DashboardData }) {
                       {move.shinSafe ? (
                         <span className="kb-badge good"><ShieldCheck size={12} /> safe</span>
                       ) : (
-                        <span className="kb-badge hot"><TriangleAlert size={12} /> เลี่ยง</span>
+                        <span className="kb-badge hot"><TriangleAlert size={12} /> {shinOpen ? "เลี่ยง" : "เริ่มเบา"}</span>
                       )}
                     </div>
                     <span className="kb-target">{move.target}</span>
                     <span className="kb-note">{move.cue}</span>
-                    {move.warn && <span className="kb-note" style={{ color: "#9d1c37" }}>⚠️ {move.warn}</span>}
+                    {shinOpen && move.warn && <span className="kb-note" style={{ color: "#9d1c37" }}>⚠️ {move.warn}</span>}
                     <span className="kb-note">อยู่ใน: {sessionsOf(move.key)}</span>
                   </div>
                 </div>
