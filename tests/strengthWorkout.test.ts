@@ -145,3 +145,12 @@ describe("สรุปผล", () => {
     expect(workoutLogText(session("D"), steps, {})).toBe("");
   });
 });
+
+test("ชุดลดพุงพักสั้นระหว่างท่า ไม่มีท่ากระแทก และอ่านจากแผนได้", () => {
+  const belly = sessionsById.get("BELLY")!;
+  const steps = buildWorkout(belly, 2);
+  expect(steps.filter((s) => s.kind === "rest" && s.reason === "move").every((s) => s.seconds === 8)).toBe(true);
+  expect(steps.filter((s) => s.kind === "work")).toHaveLength(12);
+  expect(belly.items.every((item) => movesByKey.get(item.key)!.shinSafe)).toBe(true);
+  expect(sessionIdFromText("ชุดลดพุง 2 รอบ")).toBe("BELLY");
+});

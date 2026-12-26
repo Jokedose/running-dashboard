@@ -22,6 +22,7 @@ describe("parseHashRoute", () => {
     expect(parseHashRoute("#/analytics/reports")).toEqual({ route: "analytics", tab: "reports" });
     expect(parseHashRoute("#/body/injury")).toEqual({ route: "body", tab: "injury" });
     expect(parseHashRoute("#/body/strength")).toEqual({ route: "body", tab: "strength" });
+    expect(parseHashRoute("#/body/fatloss")).toEqual({ route: "body", tab: "fatloss" });
     expect(parseHashRoute("#/body/profile")).toEqual({ route: "body", tab: "profile" });
   });
 

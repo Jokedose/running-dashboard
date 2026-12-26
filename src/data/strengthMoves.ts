@@ -2,8 +2,9 @@
 // (Session A/B/C/D/E) และ Micro-strength ชุด A/B จาก plans/strength-schedule.md
 //
 // ภาพสาธิตหลักเป็นหุ่นเคลื่อนไหวที่วาดเอง (data/strengthFigures.ts) ครบทุกท่าและถือ KB จริง
-// frames = รูปคนจริงจาก yuhonas/free-exercise-db (Public Domain) แสดงเสริมตอนกดขยาย
-// ท่าที่ dataset ไม่มีรูปให้ frames = null — ไม่ใส่รูปท่าอื่นมาแทน เพราะรูปผิดท่าอันตรายกว่าไม่มีรูป
+// clip = คลิปสั้นจาก Pexels · art() = ลายเส้น Everkinetic (CC BY-SA 4.0) · ที่มาทั้งหมดใน public/media/CREDITS.md
+// ท่าที่ไม่มีสื่อตรงท่าให้ frames = null — ไม่ใส่รูปท่าอื่นมาแทน เพราะรูปผิดท่าอันตรายกว่าไม่มีรูป
+// (ไม่ใช้รูปจาก yuhonas/free-exercise-db: Unlicense ครอบเฉพาะ JSON สิทธิ์ของรูปยังไม่ยืนยัน)
 
 export type MoveGroup = "core" | "push" | "pull" | "posterior" | "progression";
 
@@ -20,6 +21,7 @@ export type StrengthMove = {
   /** หมายเหตุเวลารูปในคลังไม่ตรงอุปกรณ์จริงของเรา (KB 8kg) */
   imageNote?: string;
   frames: [string, string] | null;
+  clip?: { src: string; poster: string };
 };
 
 export const MOVE_GROUP_LABEL: Record<MoveGroup, string> = {
@@ -30,8 +32,9 @@ export const MOVE_GROUP_LABEL: Record<MoveGroup, string> = {
   progression: "ท่าเสริม — progression ในอนาคต",
 };
 
-const FEDB = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises";
-const frames = (dir: string): [string, string] => [`${FEDB}/${dir}/0.jpg`, `${FEDB}/${dir}/1.jpg`];
+const MEDIA = `${import.meta.env?.BASE_URL ?? "/"}media`;
+const art = (name: string): [string, string] => [`${MEDIA}/${name}-1.png`, `${MEDIA}/${name}-2.png`];
+const clip = (name: string) => ({ src: `${MEDIA}/${name}.mp4`, poster: `${MEDIA}/${name}.jpg` });
 
 export const strengthMoves: StrengthMove[] = [
   // ---- Core ----
@@ -42,7 +45,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "Core / anti-extension",
     cue: "ศอกใต้ไหล่ · ก้นไม่ตก ไม่โด่ง · เกร็งก้นกับหน้าท้องพร้อมกัน หายใจปกติ",
     shinSafe: true,
-    frames: frames("Plank"),
+    frames: null,
+    clip: clip("plank"),
   },
   {
     key: "side-plank",
@@ -51,7 +55,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Core ด้านข้าง / anti-rotation",
     cue: "ศอกใต้ไหล่ · สะโพกยกเป็นเส้นตรงจากหัวถึงส้นเท้า · อย่าให้สะโพกหล่นไปข้างหน้า",
     shinSafe: true,
-    frames: frames("Side_Bridge"),
+    frames: art("side-plank"),
   },
   {
     key: "dead-bug",
@@ -60,7 +64,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Core deep stabilizer (ปลอดภัยกับหลังล่าง)",
     cue: "หลังล่างแนบพื้นตลอด · ยืดแขน-ขาตรงข้ามพร้อมกันช้าๆ · หลังเริ่มแอ่นเมื่อไหร่คือสุดช่วงแล้ว",
     shinSafe: true,
-    frames: frames("Dead_Bug"),
+    frames: null,
   },
   {
     key: "bird-dog",
@@ -78,7 +82,45 @@ export const strengthMoves: StrengthMove[] = [
     target: "Core / obliques",
     cue: "ศอกเข้าหาเข่าตรงข้ามช้าๆ · อย่าดึงคอ · หลังล่างแนบพื้น",
     shinSafe: true,
-    frames: frames("Air_Bike"),
+    frames: art("bicycle-crunch"),
+  },
+  {
+    key: "crunch",
+    name: "Crunch",
+    group: "core",
+    target: "หน้าท้องส่วนหน้า",
+    cue: "ยกแค่สะบักพ้นพื้น · คางห่างอกหนึ่งกำปั้น ไม่ดึงคอ · หายใจออกตอนขึ้น",
+    shinSafe: true,
+    frames: null,
+    clip: clip("crunch"),
+    imageNote: "คนในคลิปยกตัวสูงกว่าที่แนะนำ ของเรายกแค่สะบักพ้นพื้นพอ",
+  },
+  {
+    key: "reverse-crunch",
+    name: "Reverse Crunch",
+    group: "core",
+    target: "หน้าท้องส่วนล่าง",
+    cue: "ม้วนก้นขึ้นจากพื้นด้วยหน้าท้อง ไม่เหวี่ยงขา · ลงช้าๆ · หลังล่างไม่แอ่น",
+    shinSafe: true,
+    frames: art("reverse-crunch"),
+  },
+  {
+    key: "russian-twist",
+    name: "Russian Twist (มือเปล่า ส้นเท้าแตะพื้น)",
+    group: "core",
+    target: "หน้าท้องด้านข้าง / การหมุนลำตัว",
+    cue: "เอนหลังเล็กน้อย หลังตรง · หมุนทั้งอก ไม่ใช่แค่แขน · ปวดหลังล่างให้ตั้งตัวตรงขึ้น",
+    shinSafe: true,
+    frames: null,
+  },
+  {
+    key: "standing-knee-drive",
+    name: "ยืนยกเข่าแตะศอก (ไม่กระโดด)",
+    group: "core",
+    target: "คาร์ดิโอเบา + หน้าท้องด้านข้าง",
+    cue: "ยกเข่าหาศอกฝั่งตรงข้าม · วางเท้าเบาเต็มฝ่าเท้า ห้ามกระโดด · เกร็งท้องตอนเข่าขึ้น",
+    shinSafe: true,
+    frames: null,
   },
   // ---- Upper push ----
   {
@@ -88,7 +130,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "อก / ไหล่หน้า / ไตรเซป",
     cue: "ลำตัวเป็นแผ่นเดียวกับ plank · ศอกเฉียง ~45° ไม่กางตั้งฉาก · ลงจนอกเกือบแตะ",
     shinSafe: true,
-    frames: frames("Pushups"),
+    frames: art("push-up"),
   },
   {
     key: "kb-floor-press",
@@ -97,7 +139,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "อก / ไตรเซป + core anti-rotation",
     cue: "นอนหงาย ต้นแขนแตะพื้นเบาๆ ทุกครั้ง · อีกมือแนบลำตัวกันตัวบิด",
     shinSafe: true,
-    frames: frames("One-Arm_Kettlebell_Floor_Press"),
+    frames: null,
   },
   {
     key: "pike-push-up",
@@ -115,8 +157,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "ไหล่ / ไตรเซป",
     cue: "เกร็งก้น+ท้องกันแอ่นหลัง · ดันตรงขึ้นจนแขนล็อก · ห้ามย่อขาช่วย",
     shinSafe: true,
-    imageNote: "ภาพในคลังเป็นเวอร์ชันดันเฉียงออกข้าง — ของเราดันตรงขึ้นเหนือศีรษะ",
-    frames: frames("One-Arm_Kettlebell_Military_Press_To_The_Side"),
+    imageNote: "ภาพเป็นดัมเบล — ของเราถือ KB ข้างเดียว",
+    frames: art("kb-overhead-press"),
   },
   // ---- Upper pull ----
   {
@@ -126,7 +168,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "หลังกลาง / lat / ไบเซป",
     cue: "หลังตรงขนานพื้น · ดึงศอกเข้าสะโพก บีบสะบักค้าง 1 วิ · ลำตัวไม่บิดตาม",
     shinSafe: true,
-    frames: frames("One-Arm_Kettlebell_Row"),
+    frames: null,
   },
   {
     key: "inverted-row",
@@ -135,7 +177,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "หลัง / ไบเซป ด้วยน้ำหนักตัว",
     cue: "ตัวตรงเป็น plank กลับหัว · ดึงอกเข้าหาขอบโต๊ะ · เท้าเลื่อนเข้ามาถ้าหนักเกิน",
     shinSafe: true,
-    frames: frames("Inverted_Row"),
+    imageNote: "ภาพใช้บาร์ — ของเราจับขอบโต๊ะที่แข็งแรง",
+    frames: art("inverted-row"),
   },
   {
     key: "kb-halo",
@@ -153,8 +196,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "ไบเซป",
     cue: "ศอกแนบลำตัว · ยกด้วยแขนล้วน ไม่เหวี่ยงสะโพก · ลงช้ากว่าขึ้น",
     shinSafe: true,
-    imageNote: "ภาพในคลังเป็นดัมเบล — ของเราจับ KB ตัวเดียวสองมือ",
-    frames: frames("Dumbbell_Bicep_Curl"),
+    imageNote: "ภาพเป็นดัมเบลสองข้าง — ของเราจับ KB ตัวเดียวสองมือ",
+    frames: art("kb-curl"),
   },
   // ---- Lower posterior chain ----
   {
@@ -164,7 +207,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Glute / hamstring",
     cue: "ดันผ่านส้นเท้า · บีบก้นค้างบนสุด 2 วิ · อย่าแอ่นหลังแทนการใช้ก้น",
     shinSafe: true,
-    frames: frames("Butt_Lift_Bridge"),
+    frames: art("glute-bridge"),
   },
   {
     key: "single-leg-glute-bridge",
@@ -173,7 +216,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Glute ข้างเดียว — แก้ความไม่สมดุลซ้าย-ขวา",
     cue: "ขาลอยงอเข่า 90° · สะโพกสองข้างสูงเท่ากัน ห้ามเอียง · ดันผ่านส้นเท้าข้างที่ยัน",
     shinSafe: true,
-    frames: frames("Single_Leg_Glute_Bridge"),
+    frames: null,
   },
   {
     key: "kb-rdl",
@@ -182,8 +225,8 @@ export const strengthMoves: StrengthMove[] = [
     target: "Hamstring / glute / หลังล่าง — ตรงกับ stride การวิ่ง",
     cue: "เข่างอเล็กน้อยค้างไว้ · ดันสะโพกไปหลัง KB เลียดขา · รู้สึกตึงหลังต้นขาคือถูก",
     shinSafe: true,
-    imageNote: "ภาพในคลังเป็นบาร์เบล — ของเราถือ KB สองมือ ท่วงท่าเดียวกัน",
-    frames: frames("Romanian_Deadlift"),
+    imageNote: "ภาพเป็นดัมเบล — ของเราถือ KB สองมือ",
+    frames: art("kb-rdl"),
   },
   {
     key: "kb-deadlift",
@@ -192,8 +235,7 @@ export const strengthMoves: StrengthMove[] = [
     target: "Posterior chain รวม",
     cue: "KB อยู่ระหว่างเท้า · ย่อสะโพกลงจับ หลังตรง · ยืนขึ้นด้วยก้น ไม่ใช่หลังล่าง",
     shinSafe: true,
-    imageNote: "ภาพในคลังเป็นบาร์เบลท่า sumo — ของเราวาง KB ระหว่างเท้าแทน",
-    frames: frames("Sumo_Deadlift"),
+    frames: null,
   },
   {
     key: "clamshell",
@@ -240,7 +282,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "ถือ KB ระดับอก ศอกชิดลำตัว · ลงจนสบายโดยส้นเท้าไม่ลอย",
     shinSafe: false,
     warn: "ท่วงท่าเดียวกับที่ทำให้ปวด 15 ส.ค. และตึง 18 ส.ค. — งดตราบใดที่หน้าแข้งขวายัง OPEN",
-    frames: frames("Goblet_Squat"),
+    frames: null,
   },
   {
     key: "kb-rear-lunge",
@@ -250,7 +292,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "ก้าวถอยหลัง เข่าหน้าไม่เลยปลายเท้า · ลดระยะก้าวถ้าขาขวายังตึง",
     shinSafe: false,
     warn: "ห้ามระหว่างหน้าแข้งขวา OPEN — ใส่ได้เมื่อไม่มีอาการต่อเนื่องอย่างน้อย 2 สัปดาห์",
-    frames: frames("Dumbbell_Rear_Lunge"),
+    frames: art("kb-rear-lunge"),
   },
   {
     key: "kb-suitcase-carry",
@@ -260,8 +302,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "ถือ KB ข้างเดียว เดินตัวตรง · ไหล่สองข้างระดับเดียวกัน ห้ามเอียงตาม",
     shinSafe: false,
     warn: "เป็นท่าเดิน-ลงน้ำหนักขา — รอจนพ้น OPEN ก่อน",
-    imageNote: "ภาพในคลังเป็น farmer's walk สองมือ — ของเราถือข้างเดียวทีละข้าง",
-    frames: frames("Farmers_Walk"),
+    frames: null,
   },
   {
     key: "mountain-climber",
@@ -271,7 +312,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "ตัว plank · ดึงเข่าเข้าอกสลับเร็ว สะโพกไม่เด้งขึ้นลง",
     shinSafe: false,
     warn: "ปลายเท้ากระแทกพื้นซ้ำๆ — เลี่ยงระหว่างหน้าแข้งขวายังมีอาการ",
-    frames: frames("Mountain_Climbers"),
+    frames: null,
   },
   {
     key: "bodyweight-squat",
@@ -281,7 +322,7 @@ export const strengthMoves: StrengthMove[] = [
     cue: "เท้ากว้างเท่าสะโพก · ดันสะโพกไปหลังก่อนงอเข่า · ส้นเท้าติดพื้น",
     shinSafe: false,
     warn: "ลงน้ำหนักขาแบบยืน + งอข้อเท้า — ใส่กลับได้หลังพ้น OPEN",
-    frames: frames("Bodyweight_Squat"),
+    frames: null,
   },
 ];
 
@@ -300,7 +341,7 @@ export type SessionItem = {
   // ไม่มีทั้ง reps และ hold = ทำจนเหลือแรงอีก 2-3 ครั้ง (RIR) ผู้เล่นกดจบเอง
 };
 
-export type SessionId = "A" | "B" | "C" | "D" | "E" | "MA" | "MB";
+export type SessionId = "BELLY" | "A" | "B" | "C" | "D" | "E" | "MA" | "MB";
 
 export type StrengthSession = {
   id: SessionId;
@@ -311,6 +352,8 @@ export type StrengthSession = {
   /** circuit = วนครบทุกท่าแล้วเริ่มรอบใหม่ · straight = ทำท่าเดียวให้ครบเซตก่อน */
   mode: "circuit" | "straight";
   defaultRounds: number;
+  /** วินาทีพักระหว่างท่า — ไม่ระบุ = ค่ากลางของโหมดเล่นตาม */
+  moveRest?: number;
   /** true = งดทั้งชุดระหว่างหน้าแข้งขวา OPEN */
   suspended?: string;
   items: SessionItem[];
@@ -319,6 +362,23 @@ export type StrengthSession = {
 
 // ลำดับ/จำนวนครั้งตาม rules/kettlebell-core-strength.md และ plans/strength-schedule.md (running-results)
 export const strengthSessions: StrengthSession[] = [
+  {
+    id: "BELLY",
+    title: "ชุดลดพุง — หน้าท้อง + คาร์ดิโอ (ไม่กระโดด ไม่ใช้ KB)",
+    short: "ลดพุง",
+    format: "circuit 2-4 รอบ · พักสั้น 8 วิ ระหว่างท่า ให้หน้าท้องทำงานต่อเนื่อง",
+    mode: "circuit",
+    defaultRounds: 2,
+    moveRest: 8,
+    items: [
+      { key: "standing-knee-drive", dose: "15-20 ครั้ง/ข้าง", sets: 4, reps: [15, 20] },
+      { key: "crunch", dose: "12-15 ครั้ง", sets: 4, reps: [12, 15] },
+      { key: "russian-twist", dose: "10-15 ครั้ง/ข้าง", sets: 4, reps: [10, 15] },
+      { key: "reverse-crunch", dose: "8-12 ครั้ง", sets: 4, reps: [8, 12] },
+      { key: "bicycle-crunch", dose: "8-12 ครั้ง/ข้าง", sets: 4, reps: [8, 12] },
+      { key: "plank", dose: "ค้าง 20-30 วิ", sets: 4, hold: [20, 30] },
+    ],
+  },
   {
     id: "MA",
     title: "Micro-strength ชุด A (หลังวิ่ง ไม่ใช้ KB)",
@@ -445,6 +505,7 @@ export const sessionsById = new Map(strengthSessions.map((s) => [s.id, s]));
 /** ดึงชุดออกจากข้อความแผน เช่น "Session D — สัปดาห์ที่ 2..." หรือ "Micro-strength ชุด A" */
 export function sessionIdFromText(...texts: (string | null | undefined)[]): SessionId | null {
   for (const text of texts) {
+    if (text?.includes("ชุดลดพุง")) return "BELLY";
     const micro = text?.match(/micro-strength\s*ชุด\s*([AB])/i);
     if (micro) return micro[1].toUpperCase() === "A" ? "MA" : "MB";
     const hit = text?.match(/session\s*([A-E])\b/i);

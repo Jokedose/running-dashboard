@@ -848,6 +848,25 @@ button.kb-day-thumb {
   color: var(--color-muted);
 }
 
+.fatloss-media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.08));
+}
+
+.kb-preview small,
+.fatloss-credit {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.fatloss-credit a {
+  color: inherit;
+}
+
 button.kb-preview-fig {
   width: 100%;
   aspect-ratio: 4 / 3;
@@ -4797,4 +4816,100 @@ button.pm25-refresh-btn:hover:not(:disabled) {
     left: 12px;
     width: auto;
   }
+}
+
+/* ── Fat loss page ── */
+.fatloss-stages,
+.fatloss-week,
+.fatloss-guards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fatloss-stages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fatloss-week {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.fatloss-plan {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fatloss-alert {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(176, 134, 66, 0.32);
+  border-radius: var(--radius);
+  background: rgba(250, 244, 230, 0.65);
+}
+
+.fatloss-plan li,
+.fatloss-stages li,
+.fatloss-guards > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+
+.fatloss-plan li.current,
+.fatloss-stages li.current {
+  border-color: var(--color-primary);
+}
+
+.fatloss-stages .progress-wrap {
+  width: 100%;
+}
+
+.fatloss-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--color-ink);
+  font: inherit;
+}
+
+@media (max-width: 900px) {
+  .fatloss-week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .fatloss-stages,
+  .fatloss-guards,
+  .fatloss-plan {
+    grid-template-columns: 1fr;
+  }
+
+  .fatloss-plan li {
+    grid-template-columns: 64px 1fr;
+    align-items: baseline;
+  }
+
+  .fatloss-plan small {
+    grid-column: 2;
+  }
+}
+
+.fatloss-plan + .chart-note a {
+  color: var(--color-primary);
 }

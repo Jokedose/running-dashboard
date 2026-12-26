@@ -10,6 +10,7 @@ import { ProgressBar } from "../components/ProgressBar";
 import { supabase } from "../supabase";
 import type { BodyComposition, DashboardData } from "../types";
 import { resolveCurrentRaceGoal, todayIso, unversionedCount } from "../utils/data";
+import { TARGET_WEIGHT } from "../utils/fatLoss";
 import { bodySummary } from "../utils/summary";
 import { km, percent, shortDate } from "../utils/format";
 
@@ -18,7 +19,6 @@ import { km, percent, shortDate } from "../utils/format";
    Body + Gear เดิม เพราะเป็นข้อมูลอัปเดตไม่บ่อยเท่าหน้าซ้อม)
    ───────────────────────────────────────────── */
 
-const TARGET_WEIGHT = 63;
 const TARGET_BODY_FAT = 18;
 
 function shiftIso(date: string, days: number): string {

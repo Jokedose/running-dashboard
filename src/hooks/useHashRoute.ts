@@ -28,6 +28,7 @@ const ROUTE_MAP: Record<string, RouteState> = {
   body: { route: "body", tab: "injury" },
   "body/injury": { route: "body", tab: "injury" },
   "body/strength": { route: "body", tab: "strength" },
+  "body/fatloss": { route: "body", tab: "fatloss" },
   "body/profile": { route: "body", tab: "profile" },
   injury: { route: "body", tab: "injury" },
   strength: { route: "body", tab: "strength" },

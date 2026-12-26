@@ -404,7 +404,7 @@ export type LoadState = "idle" | "loading" | "ready" | "error";
 export type PrimaryRoute = "today" | "plan" | "analytics" | "body" | "log";
 export type PlanTab = "calendar" | "race";
 export type AnalyticsTab = "zone2" | "load" | "trends" | "reports";
-export type BodyTab = "injury" | "strength" | "profile";
+export type BodyTab = "injury" | "strength" | "fatloss" | "profile";
 export type SubTabKey = PlanTab | AnalyticsTab | BodyTab;
 
 export type RouteState = {
