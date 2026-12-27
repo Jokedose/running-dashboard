@@ -10,7 +10,7 @@ Personal running dashboard for tracking 10K training — built with Vite + React
 
 | Page | Content |
 | --- | --- |
-| **Plan** | Long-term training phases + planned sessions |
+| **Plan** | Strength-only calendar during the 8-week pre-running block (running plans paused) |
 | **Today** | Daily readiness — Recovery, HRV, Sleep, Load ratio, session recommendation |
 | **Calendar** | Training plan schedule + session status |
 | **Race** | Race readiness score, 10K projection chart, strengths/risks |
