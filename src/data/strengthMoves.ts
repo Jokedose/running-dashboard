@@ -516,7 +516,7 @@ export function sessionIdFromText(...texts: (string | null | undefined)[]): Sess
 
 /** จำนวนรอบที่แผนวันนั้นระบุ เช่น "W52 **2 รอบ (~10 นาที)**" → 2 */
 export function roundsFromText(text: string | null | undefined): number | null {
-  const hit = text?.match(/(\d)\s*รอบ/);
+  const hit = text?.match(/(\d)\s*(?:รอบ|เซต)/);
   const n = hit ? Number(hit[1]) : 0;
   return n >= 1 && n <= 4 ? n : null;
 }
