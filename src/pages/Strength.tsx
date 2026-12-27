@@ -48,7 +48,7 @@ export function Strength({ data }: { data: DashboardData }) {
   // Strength clearance แยกจาก Running clearance: ใช้ tag ที่ลงวันที่และเทียบกับอาการล่าสุด
   // หากมีอาการใหม่หลังวัน clearance หรือไม่มีข้อมูล clearance ให้ล็อกท่าที่ลงโหลดขาไว้
   const rightShin = data.injuries.find((injury) => injury.injury_slug === "right-shin");
-  const strengthClearanceTag = rightShin?.tags?.find((tag) => /^#strength-cleared-\\d{4}-\\d{2}-\\d{2}$/.test(tag));
+  const strengthClearanceTag = rightShin?.tags?.find((tag) => /^#strength-cleared-\d{4}-\d{2}-\d{2}$/.test(tag));
   const strengthClearanceDate = strengthClearanceTag?.replace("#strength-cleared-", "") ?? null;
   const strengthCleared =
     rightShin?.status === "CLOSED" ||
