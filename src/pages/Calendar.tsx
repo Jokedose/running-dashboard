@@ -230,55 +230,11 @@ export function Calendar({ data }: { data: DashboardData }) {
           onSelectStrength={setSelectedStrengthDate}
         />
       ) : (
-      <div className="cal-dual-grid">
-        <div className="cal-column">
-          <strong className="cal-column-title">🏃 วิ่ง</strong>
-          <div className="cal-controls">
-            <div className="cal-view-toggle">
-              <button className={`cal-btn${viewMode === "month" ? " cal-btn-active" : ""}`} onClick={() => setViewMode("month")} type="button">เดือน</button>
-              <button className={`cal-btn${viewMode === "week" ? " cal-btn-active" : ""}`} onClick={() => setViewMode("week")} type="button">สัปดาห์</button>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
-              <button className="cal-nav-btn" onClick={prevPeriod} type="button"><ChevronLeft size={16} /></button>
-              <strong className="cal-period-label">{periodLabel}</strong>
-              <button className="cal-nav-btn" onClick={nextPeriod} type="button"><ChevronRight size={16} /></button>
-              <button className="cal-today-btn" onClick={() => setNavDate(today)} type="button">วันนี้</button>
-            </div>
-          </div>
-
-          <p className="cal-adherence">
-            {runAdherence.total > 0
-              ? <>ทำแล้ว <strong>{runAdherence.done}/{runAdherence.total}</strong> เดือนนี้ ({Math.round((runAdherence.done / runAdherence.total) * 100)}%)</>
-              : "ยังไม่มีแผนเดือนนี้"}
-          </p>
-
-          {viewMode === "month"
-            ? <MonthView grid={grid} dayData={dayData} today={today} onSelect={setSelected} />
-            : <WeekView dates={weekDays} dayData={dayData} today={today} onSelect={setSelected} />}
-
-          <div className="cal-legend">
-            {[
-              { color: "#1a6847", label: "ตามแผน" },
-              { color: "#7a5300", label: "ปรับ/เกิน" },
-              { color: "#9d1c37", label: "ข้าม/ต่ำ" },
-              { color: "#2563eb", label: "วิ่งเบา" },
-              { color: "#7c3aed", label: "วิ่งยาว" },
-              { color: "#c2410c", label: "คุณภาพ" },
-              { color: "#b45309", label: "วันแข่ง" },
-            ].map(({ color, label }) => (
-              <span key={label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <span className="cal-legend-dot" style={{ background: color }} />{label}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="cal-column">
-          <StrengthCalendar plans={data.strengthPlan} daily={data.daily} />
-        </div>
+      <div className="cal-column">
+        <strong className="cal-column-title">🏋️ Strength — ปฏิทินฝึก 8 สัปดาห์</strong>
+        <p className="cal-adherence">ช่วงนี้ปิดแผนวิ่งทั้งหมด · แสดงเฉพาะตาราง Strength</p>
+        <StrengthCalendar plans={data.strengthPlan} daily={data.daily} />
       </div>
-      )}
-
       {selected && selectedDay && <DayModal day={selectedDay} onClose={() => setSelected(null)} />}
       {selectedStrengthDay && <StrengthDayModal day={selectedStrengthDay} onClose={() => setSelectedStrengthDate(null)} />}
     </section>
