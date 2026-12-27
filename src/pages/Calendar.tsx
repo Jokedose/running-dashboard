@@ -250,20 +250,17 @@ function AgendaView({ dates, today, dayData, strengthByDate, onSelectRun, onSele
   onSelectRun: (d: string) => void;
   onSelectStrength: (d: string) => void;
 }) {
+  // Strength-only agenda: historical run records remain stored but are not shown as planned sessions.
+  void onSelectRun;
   return (
     <div className="cal-agenda">
       {dates.map((date) => {
-        const rd = dayData(date);
+        const day = dayData(date);
         const sPlans = strengthByDate.get(date) ?? [];
-        const runPlan = rd.plans[0];
         const strengthPlan = sPlans[0];
         const isToday = date === today;
         const dowIdx = (new Date(date).getDay() + 6) % 7;
-        const hasRun = rd.plans.length > 0 || rd.run !== null;
-        const hasStrength = sPlans.length > 0;
-        const runDot = runPlan ? statusDot(runPlan.status) : null;
         const strengthDot = strengthPlan ? strengthStatusDot(strengthPlan.status) : null;
-
         return (
           <div key={date} className={`cal-agenda-row${isToday ? " cal-agenda-row-today" : ""}`}>
             <div className="cal-agenda-date">
@@ -271,19 +268,11 @@ function AgendaView({ dates, today, dayData, strengthByDate, onSelectRun, onSele
               <span className="cal-agenda-daynum">{parseInt(date.slice(8))}</span>
             </div>
             <div className="cal-agenda-entries">
-              <button className="cal-agenda-entry" onClick={() => onSelectRun(date)} disabled={!hasRun} type="button">
-                <span className="cal-agenda-icon">🏃</span>
-                {runPlan && runDot
-                  ? <><span style={{ color: runDot.color, fontWeight: 750 }}>{runDot.char}</span><span>{sessionLabel(runPlan.title)}</span></>
-                  : rd.run
-                    ? <span>{rd.run.distance_km?.toFixed(1)}km นอกแผน</span>
-                    : <span className="cal-agenda-empty-text">–</span>}
-              </button>
-              <button className="cal-agenda-entry" onClick={() => onSelectStrength(date)} disabled={!hasStrength} type="button">
+              <button className="cal-agenda-entry" onClick={() => onSelectStrength(date)} disabled={!strengthPlan} type="button">
                 <span className="cal-agenda-icon">🏋️</span>
                 {strengthPlan && strengthDot
                   ? <><span style={{ color: strengthDot.color, fontWeight: 750 }}>{strengthDot.char}</span><span>{strengthPlan.session_type ?? "Strength"}</span></>
-                  : <span className="cal-agenda-empty-text">–</span>}
+                  : <span className="cal-agenda-empty-text">{day.readiness ? "Recovery / Rest" : "Rest"}</span>}
               </button>
             </div>
           </div>
