@@ -45,8 +45,15 @@ function MoveButton({ move, className, animate, onOpen }: { move: StrengthMove; 
 }
 
 export function Strength({ data }: { data: DashboardData }) {
-  // เคสหน้าแข้งขวาเปิดอยู่ = งดท่าลงโหลดขา · ปิดแล้ว = เล่นได้ทุกชุด
-  const shinOpen = data.injuries.some((injury) => injury.injury_slug === "right-shin" && injury.is_open);
+  // Strength clearance แยกจาก Running clearance: ใช้ tag ที่ลงวันที่และเทียบกับอาการล่าสุด
+  // หากมีอาการใหม่หลังวัน clearance หรือไม่มีข้อมูล clearance ให้ล็อกท่าที่ลงโหลดขาไว้
+  const rightShin = data.injuries.find((injury) => injury.injury_slug === "right-shin");
+  const strengthClearanceTag = rightShin?.tags?.find((tag) => /^#strength-cleared-\\d{4}-\\d{2}-\\d{2}$/.test(tag));
+  const strengthClearanceDate = strengthClearanceTag?.replace("#strength-cleared-", "") ?? null;
+  const strengthCleared =
+    rightShin?.status === "CLOSED" ||
+    Boolean(strengthClearanceDate && (!rightShin?.last_symptom_date || rightShin.last_symptom_date <= strengthClearanceDate));
+  const shinOpen = !strengthCleared;
   const [safeOnly, setSafeOnly] = useState(true);
   const [zoom, setZoom] = useState<StrengthMove | null>(null);
   const [picked, setPicked] = useState<SessionId | null>(null);
@@ -56,7 +63,9 @@ export function Strength({ data }: { data: DashboardData }) {
   const ctx = buildTrainingContext(data);
   const isTaper = /taper/i.test(ctx.phase?.phase_name ?? "");
 
-  const list = shinOpen && safeOnly ? strengthMoves.filter((m) => m.shinSafe) : strengthMoves;
+  const list = shinOpen && safeOnly
+    ? strengthMoves.filter((m) => m.group === "core" || m.group === "push" || m.group === "pull")
+    : strengthMoves;
 
   // strength_plan คือแผนจริงที่ sync มาจาก running-results ส่วนตาราง Session A-E
   // ข้างล่างเป็นคลังท่าแบบ static (mirror ของ rules/kettlebell-core-strength.md)
@@ -69,6 +78,12 @@ export function Strength({ data }: { data: DashboardData }) {
   const nextSessionId = sessionIdFromText(summary.nextSession?.notes, summary.nextSession?.session_type);
   // เปิดหน้ามาให้พร้อมเล่นชุดของแผนรอบถัดไป ถ้าไม่มีแผนใช้ Micro A
   const session = sessionsById.get(picked ?? nextSessionId ?? "MA")!;
+  const requiresLegClearance = (candidate: (typeof strengthSessions)[number]) =>
+    [...candidate.items, ...(candidate.finisher?.items ?? [])].some((item) => {
+      const move = movesByKey.get(item.key);
+      return move?.group === "posterior" || move?.group === "progression";
+    });
+  const workoutBlocked = shinOpen && requiresLegClearance(session);
   const plannedRounds = session.id === nextSessionId ? roundsFromText(summary.nextSession?.notes) : null;
   const rounds = Math.min(roundsPick ?? plannedRounds ?? session.defaultRounds, maxRounds(session));
   const minutes = workoutMinutes(buildWorkout(session, rounds));
@@ -90,13 +105,41 @@ export function Strength({ data }: { data: DashboardData }) {
     <section className="page-stack">
       {isTaper && <TaperBanner phaseName={ctx.phase?.phase_name ?? ""} />}
 
+      <Panel title="Pre-Running Strength · 8 สัปดาห์" subtitle="29 ธ.ค. 2026 – 21 ก.พ. 2027 · Strength 3 วัน + Low-impact Cardio 2 วัน">
+        <div className="metric-grid">
+          <MetricCard label="Strength" value="3 วัน/สัปดาห์" detail="Session C · D · E" icon={Dumbbell} />
+          <MetricCard label="Cardio" value="2 วัน/สัปดาห์" detail="จักรยานอยู่กับที่หรือว่ายน้ำ" icon={Flame} />
+          <MetricCard label="Core" value="2 วัน/สัปดาห์" detail="เบา ๆ หลัง Strength ตามความสด" icon={ShieldCheck} />
+        </div>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.84rem" }}>
+            <thead><tr><th style={{ textAlign: "left", padding: 8 }}>ช่วง</th><th style={{ textAlign: "left", padding: 8 }}>Strength</th><th style={{ textAlign: "left", padding: 8 }}>Cardio (พุธ + อาทิตย์)</th></tr></thead>
+            <tbody>
+              <tr><td style={{ padding: 8 }}>W1–2</td><td style={{ padding: 8 }}>2 เซต · RPE 4–5</td><td style={{ padding: 8 }}>15 นาที · RPE 3</td></tr>
+              <tr><td style={{ padding: 8 }}>W3–4</td><td style={{ padding: 8 }}>2 เซต · RPE 5–6 / W4 ลดโหลด</td><td style={{ padding: 8 }}>20 นาที · RPE 3–4</td></tr>
+              <tr><td style={{ padding: 8 }}>W5–6</td><td style={{ padding: 8 }}>3 เซต · RPE 5–6</td><td style={{ padding: 8 }}>25 นาที · RPE 3–4</td></tr>
+              <tr><td style={{ padding: 8 }}>W7</td><td style={{ padding: 8 }}>3 เซต · RPE 6–7</td><td style={{ padding: 8 }}>25–30 นาที · RPE 3–4</td></tr>
+              <tr><td style={{ padding: 8 }}>W8</td><td style={{ padding: 8 }}>2 เซต · RPE 4–5</td><td style={{ padding: 8 }}>20–25 นาที · RPE 3</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="chart-note">Core เสริม: Dead Bug 8–10 ครั้ง/ข้าง · Reverse Crunch 10 ครั้ง · Side Plank 15–20 วินาที/ข้าง × 2 รอบ สัปดาห์ละ 2 ครั้ง โดย Session C/D/E มี Core อยู่แล้ว จึงไม่ต้องฝืนเพิ่มเมื่อเริ่มล้า</p>
+        <p className="chart-note">Cardio เลือกจักรยานอยู่กับที่หรือว่ายน้ำเป็นหลัก · งดวิ่ง, strides, กระโดด และ HIIT ตลอดบล็อกนี้</p>
+      </Panel>
+
+      {shinOpen && (
+        <Panel title="Safety Gate — Strength clearance ยังไม่ผ่าน" className="warn">
+          <p style={{ margin: 0, lineHeight: 1.7 }}>ท่าที่ลงโหลดขา/สะโพกถูกล็อกไว้จนกว่าจะมี tag clearance ที่ลงวันที่ และไม่มีอาการหน้าแข้งใหม่หลังวันอนุญาต การกรองคลังท่าไม่ใช่การอนุญาตให้เริ่ม workout</p>
+        </Panel>
+      )}
+
       <Panel
         title="เล่นตามภาพ"
         subtitle={session.id === nextSessionId ? `แผนรอบถัดไป ${summary.nextSession?.plan_date.slice(5)} · ${session.title}` : session.title}
       >
         <div className="kb-pick" role="group" aria-label="เลือกชุด">
           {strengthSessions.map((item) => (
-            <button key={item.id} type="button" aria-pressed={item.id === session.id} disabled={shinOpen && !!item.suspended} onClick={() => pick(item.id)}>
+            <button key={item.id} type="button" aria-pressed={item.id === session.id} disabled={shinOpen && (Boolean(item.suspended) || requiresLegClearance(item))} onClick={() => pick(item.id)}>
               {item.short}{shinOpen && item.suspended ? " (งด)" : ""}
             </button>
           ))}
@@ -109,10 +152,15 @@ export function Strength({ data }: { data: DashboardData }) {
               </button>
             ))}
           </div>
-          <button type="button" className="kb-start-button" onClick={() => setPlaying(true)}>
+          <button type="button" className="kb-start-button" disabled={workoutBlocked} onClick={() => setPlaying(true)}>
             <Play size={18} /> เริ่มเล่น ~{minutes} นาที
           </button>
         </div>
+        {workoutBlocked && (
+          <p className="chart-note" role="alert" style={{ color: "#9d1c37", fontWeight: 700 }}>
+            <ShieldCheck size={14} style={{ verticalAlign: "-2px" }} /> Safety Gate: ชุดนี้มีท่าลงโหลดขา/สะโพก จึงเริ่มไม่ได้จนกว่าจะมี Strength clearance ที่ยังไม่ถูกอาการใหม่ทับ
+          </p>
+        )}
         <div className="kb-preview">
           {session.items.map((item) => {
             const move = movesByKey.get(item.key);
@@ -142,8 +190,8 @@ export function Strength({ data }: { data: DashboardData }) {
                   {adherence.done}/{adherence.planned} เซสชัน ({adherence.adherencePct}%)
                 </strong>{" "}
                 — เมื่อความสม่ำเสมอต่ำกว่า 25% ต่อเนื่อง แปลว่าแผนแยกวันอาจมี friction สูงเกินชีวิตจริง
-                ลองลดเป็น <strong>Micro-strength bodyweight 10 นาที × 2 วัน พ่วงหลังวิ่ง</strong>{" "}
-                (เช่น bodyweight calf/tibialis raise, glute bridge, clamshell) แล้วจดต่อท้าย run log จะทำได้จริงมากกว่า
+                ลองลดเป็น <strong>Full-body strength 15–20 นาที × 2 วัน</strong>{" "}
+                (ลดจำนวนเซตของ Session C/D/E และคง RPE 4–5) แล้วจดต่อท้าย run log จะทำได้จริงมากกว่า
               </p>
             </Panel>
           )}
@@ -237,7 +285,7 @@ export function Strength({ data }: { data: DashboardData }) {
         {shinOpen && (
           <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, cursor: "pointer" }}>
             <input type="checkbox" checked={safeOnly} onChange={(e) => setSafeOnly(e.target.checked)} />
-            แสดงเฉพาะท่าที่เล่นได้ระหว่างหน้าแข้งขวา OPEN
+            แสดงเฉพาะท่าท่อนบนและ Core (ยังไม่มี Strength clearance)
           </label>
         )}
         <p className="chart-note fatloss-credit">
@@ -247,8 +295,8 @@ export function Strength({ data }: { data: DashboardData }) {
         </p>
         <p className="chart-note" style={{ marginTop: 8 }}>
           {shinOpen
-            ? "🩹 ระหว่างขาขวายัง OPEN: เล่นได้เฉพาะ Micro A/B และ Session A · C · D · E — งด Session B ทั้งชุด (Goblet Squat) และงด lunge / step-up / ท่ากระโดด / calf-tibialis raise แบบมีโหลด"
-            : "เคสหน้าแข้งขวาปิดแล้ว เล่นได้ทุกชุด · Session B เริ่ม 1 รอบ ใช้ Bodyweight Squat แทน Goblet Squat ก่อน · ตึงหรือปวดหน้าแข้งให้หยุดทันที"}
+            ? "🩹 ยังไม่มี Strength clearance ที่ยืนยันได้: เลือกได้เฉพาะท่าท่อนบน/Core และ Safety Gate จะบล็อก session ที่มีท่าลงโหลดขา"
+            : "มี Strength clearance ตามที่บันทึกไว้ · เริ่มโหลดเบาและเพิ่มทีละตัวแปร · หากหน้าแข้งกลับมาตึง/เจ็บให้หยุดทันที · Running และ Max HR test ยังถูกพักไว้"}
         </p>
       </Panel>
 
