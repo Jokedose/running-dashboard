@@ -235,6 +235,7 @@ export function Calendar({ data }: { data: DashboardData }) {
         <p className="cal-adherence">ช่วงนี้ปิดแผนวิ่งทั้งหมด · แสดงเฉพาะตาราง Strength</p>
         <StrengthCalendar plans={data.strengthPlan} daily={data.daily} />
       </div>
+      )}
       {selected && selectedDay && <DayModal day={selectedDay} onClose={() => setSelected(null)} />}
       {selectedStrengthDay && <StrengthDayModal day={selectedStrengthDay} onClose={() => setSelectedStrengthDate(null)} />}
     </section>
