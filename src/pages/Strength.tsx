@@ -24,11 +24,20 @@ import {
 import type { DashboardData } from "../types";
 import { todayIso } from "../utils/calendarDates";
 import { buildTrainingContext } from "../utils/context";
-import { strengthAdherenceCheck, strengthSummary, strengthWeekBuckets } from "../utils/strength";
+import { blockWeek, strengthAdherenceCheck, strengthPlanToday, strengthSummary, strengthWeekBuckets } from "../utils/strength";
 import { buildWorkout, maxRounds, workoutMinutes } from "../utils/strengthWorkout";
 import { strengthPanelSummary } from "../utils/summary";
 
 const GROUPS: MoveGroup[] = ["core", "push", "pull", "posterior", "progression"];
+
+const BLOCK = { start: "2026-12-29", end: "2027-02-21" };
+const BLOCK_ROWS = [
+  { weeks: [1, 2], label: "W1–2", strength: "2 เซต · RPE 4–5", cardio: "15 นาที · RPE 3" },
+  { weeks: [3, 4], label: "W3–4", strength: "2 เซต · RPE 5–6 / W4 ลดโหลด", cardio: "20 นาที · RPE 3–4" },
+  { weeks: [5, 6], label: "W5–6", strength: "3 เซต · RPE 5–6", cardio: "25 นาที · RPE 3–4" },
+  { weeks: [7], label: "W7", strength: "3 เซต · RPE 6–7", cardio: "25–30 นาที · RPE 3–4" },
+  { weeks: [8], label: "W8", strength: "2 เซต · RPE 4–5", cardio: "20–25 นาที · RPE 3" },
+];
 
 const sessionsOf = (key: string) =>
   strengthSessions
@@ -74,17 +83,22 @@ export function Strength({ data }: { data: DashboardData }) {
   const weekBars = strengthWeekBuckets(data.strengthPlan, today, 8);
   const adherence = strengthAdherenceCheck(weekBars);
   const weekRatio = summary.weekPlanned > 0 ? summary.weekDone / summary.weekPlanned : null;
-  // แถวแผนเก็บชื่อชุดไว้ในคอลัมน์หมายเหตุ ("Session D — ...") จึงอ่านตัวอักษรจากตรงนั้น
-  const nextSessionId = sessionIdFromText(summary.nextSession?.notes, summary.nextSession?.session_type);
-  // เปิดหน้ามาให้พร้อมเล่นชุดของแผนรอบถัดไป ถ้าไม่มีแผนใช้ Micro A
-  const session = sessionsById.get(picked ?? nextSessionId ?? "MA")!;
+  // highlight เฉพาะเมื่อวันนี้มีแผนที่ต้องเล่น — วันอื่นหน้าแสดงแบบปกติทั้งหมด
+  const todayPlan = strengthPlanToday(data.strengthPlan, today);
+  const planRow = todayPlan ?? summary.nextSession;
+  // ชื่อชุดอยู่ในคอลัมน์ประเภท ส่วนแถวเก่าเก็บไว้ในหมายเหตุ ("Session D — ...")
+  const planSessionId = sessionIdFromText(planRow?.session_type, planRow?.notes);
+  const todaySessionId = todayPlan ? planSessionId : null;
+  const currentWeek = todayPlan ? blockWeek(today, BLOCK.start, BLOCK.end) : null;
+  // เปิดหน้ามาให้พร้อมเล่นชุดของแผนวันนี้หรือรอบถัดไป ถ้าไม่มีแผนใช้ Micro A
+  const session = sessionsById.get(picked ?? planSessionId ?? "MA")!;
   const requiresLegClearance = (candidate: (typeof strengthSessions)[number]) =>
     [...candidate.items, ...(candidate.finisher?.items ?? [])].some((item) => {
       const move = movesByKey.get(item.key);
       return move?.group === "posterior" || move?.group === "progression";
     });
   const workoutBlocked = shinOpen && requiresLegClearance(session);
-  const plannedRounds = session.id === nextSessionId ? roundsFromText(summary.nextSession?.notes) : null;
+  const plannedRounds = session.id === planSessionId ? roundsFromText(planRow?.notes) : null;
   const rounds = Math.min(roundsPick ?? plannedRounds ?? session.defaultRounds, maxRounds(session));
   const minutes = workoutMinutes(buildWorkout(session, rounds));
   const pick = (id: SessionId) => {
@@ -115,11 +129,16 @@ export function Strength({ data }: { data: DashboardData }) {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.84rem" }}>
             <thead><tr><th style={{ textAlign: "left", padding: 8 }}>ช่วง</th><th style={{ textAlign: "left", padding: 8 }}>Strength</th><th style={{ textAlign: "left", padding: 8 }}>Cardio (พุธ + อาทิตย์)</th></tr></thead>
             <tbody>
-              <tr><td style={{ padding: 8 }}>W1–2</td><td style={{ padding: 8 }}>2 เซต · RPE 4–5</td><td style={{ padding: 8 }}>15 นาที · RPE 3</td></tr>
-              <tr><td style={{ padding: 8 }}>W3–4</td><td style={{ padding: 8 }}>2 เซต · RPE 5–6 / W4 ลดโหลด</td><td style={{ padding: 8 }}>20 นาที · RPE 3–4</td></tr>
-              <tr><td style={{ padding: 8 }}>W5–6</td><td style={{ padding: 8 }}>3 เซต · RPE 5–6</td><td style={{ padding: 8 }}>25 นาที · RPE 3–4</td></tr>
-              <tr><td style={{ padding: 8 }}>W7</td><td style={{ padding: 8 }}>3 เซต · RPE 6–7</td><td style={{ padding: 8 }}>25–30 นาที · RPE 3–4</td></tr>
-              <tr><td style={{ padding: 8 }}>W8</td><td style={{ padding: 8 }}>2 เซต · RPE 4–5</td><td style={{ padding: 8 }}>20–25 นาที · RPE 3</td></tr>
+              {BLOCK_ROWS.map((row) => {
+                const isCurrent = currentWeek != null && row.weeks.includes(currentWeek);
+                return (
+                  <tr key={row.label} className={isCurrent ? "kb-week-now" : undefined}>
+                    <td style={{ padding: 8 }}>{row.label}{isCurrent && " · ตอนนี้"}</td>
+                    <td style={{ padding: 8 }}>{row.strength}</td>
+                    <td style={{ padding: 8 }}>{row.cardio}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -135,12 +154,19 @@ export function Strength({ data }: { data: DashboardData }) {
 
       <Panel
         title="เล่นตามภาพ"
-        subtitle={session.id === nextSessionId ? `แผนรอบถัดไป ${summary.nextSession?.plan_date.slice(5)} · ${session.title}` : session.title}
+        subtitle={
+          session.id === todaySessionId
+            ? `📌 แผนวันนี้ ${today.slice(5)} · ${session.title}`
+            : session.id === planSessionId
+              ? `แผนรอบถัดไป ${planRow?.plan_date.slice(5)} · ${session.title}`
+              : session.title
+        }
+        className={session.id === todaySessionId ? "kb-today" : ""}
       >
         <div className="kb-pick" role="group" aria-label="เลือกชุด">
           {strengthSessions.map((item) => (
             <button key={item.id} type="button" aria-pressed={item.id === session.id} disabled={shinOpen && (Boolean(item.suspended) || requiresLegClearance(item))} onClick={() => pick(item.id)}>
-              {item.short}{shinOpen && item.suspended ? " (งด)" : ""}
+              {item.id === todaySessionId ? "📌 " : ""}{item.short}{shinOpen && item.suspended ? " (งด)" : ""}
             </button>
           ))}
         </div>
@@ -303,20 +329,21 @@ export function Strength({ data }: { data: DashboardData }) {
       {/* ตารางท่าราย Session ตามแผนจริง */}
       <div className="content-grid">
         {strengthSessions.map((session) => {
-          const isNext = session.id === nextSessionId;
+          const isToday = session.id === todaySessionId;
+          const todayLabel = shinOpen && requiresLegClearance(session) ? "📌 แผนวันนี้ (ติด Safety Gate ยังเริ่มไม่ได้)" : "📌 แผนวันนี้";
           return (
             <Panel
               key={session.id}
               title={session.title}
-              subtitle={isNext ? `📌 รอบถัดไป (${summary.nextSession?.plan_date.slice(5)}) · ${session.format}` : session.format}
-              className="span-6"
+              subtitle={isToday ? `${todayLabel} · ${session.format}` : session.format}
+              className={isToday ? "span-6 kb-today" : "span-6"}
             >
               {shinOpen && session.suspended && (
                 <p className="chart-note" style={{ color: "#9d1c37", fontWeight: 700 }}>
                   <TriangleAlert size={13} style={{ verticalAlign: "-2px" }} /> {session.suspended}
                 </p>
               )}
-              <div className={`kb-day${isNext ? " today" : ""}`}>
+              <div className="kb-day">
                 {session.items.map((item, i) => {
                   const move = movesByKey.get(item.key);
                   if (!move) return null;

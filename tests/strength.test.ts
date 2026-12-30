@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { strengthAdherenceCheck, strengthSummary, strengthWeekBuckets } from "../src/utils/strength";
+import { blockWeek, strengthAdherenceCheck, strengthPlanToday, strengthSummary, strengthWeekBuckets } from "../src/utils/strength";
 import type { StrengthPlan } from "../src/types";
 
 const plan = (plan_date: string, status: StrengthPlan["status"], session_type = "kb-full"): StrengthPlan =>
@@ -64,6 +64,32 @@ describe("strengthSummary", () => {
 
   test("ไม่มีแผนข้างหน้าเลย ให้เป็น null แทนการเดา", () => {
     expect(strengthSummary([plan("2026-08-10", "done")], TODAY).nextSession).toBeNull();
+  });
+});
+
+describe("แผนที่ต้องเล่นวันนี้", () => {
+  test("วันนี้มีแผนที่ยังไม่ได้เล่น -> คืนแถวนั้น", () => {
+    expect(strengthPlanToday([plan("2026-08-21", "planned"), plan(TODAY, "planned", "Session C")], TODAY)?.session_type).toBe("Session C");
+  });
+
+  test("วันนี้ไม่มีแผน ไม่เอารอบถัดไปมาแทน", () => {
+    expect(strengthPlanToday([plan("2026-08-18", "planned"), plan("2026-08-20", "planned")], TODAY)).toBeNull();
+  });
+
+  test("เล่นแล้ว ข้าม หรือเลื่อนไปวันอื่น ไม่ต้อง highlight", () => {
+    expect(strengthPlanToday([plan(TODAY, "done")], TODAY)).toBeNull();
+    expect(strengthPlanToday([plan(TODAY, "skipped")], TODAY)).toBeNull();
+    expect(strengthPlanToday([plan(TODAY, "planned", "เลื่อน — Session C")], TODAY)).toBeNull();
+  });
+
+  test("สัปดาห์ของบล็อกตัดที่วันจันทร์ และนอกบล็อกเป็น null", () => {
+    const week = (date: string) => blockWeek(date, "2026-12-29", "2027-02-21");
+    expect(week("2026-12-28")).toBeNull();
+    expect(week("2026-12-29")).toBe(1);
+    expect(week("2027-01-03")).toBe(1);
+    expect(week("2027-01-04")).toBe(2);
+    expect(week("2027-02-21")).toBe(8);
+    expect(week("2027-02-22")).toBeNull();
   });
 });
 
