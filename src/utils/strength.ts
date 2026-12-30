@@ -66,6 +66,31 @@ export function strengthSummary(plans: StrengthPlan[], today: string): StrengthS
   };
 }
 
+/** แถวที่ย้ายวัน/ยกเลิกแล้วยังเก็บชื่อชุดเดิมไว้เป็นประวัติ ("เลื่อน — Session C") จึงไม่ใช่แผนที่ต้องเล่น */
+const NOT_PLAYABLE = /^[\s*]*(เลื่อน|ข้าม|pending|rest|พัก)/i;
+
+/** แผนเวทที่ต้องเล่นวันนี้ — null เมื่อวันนี้ไม่มีแผน เล่นไปแล้ว ข้าม หรือเลื่อนไปวันอื่น */
+export function strengthPlanToday(plans: StrengthPlan[], today: string): StrengthPlan | null {
+  return (
+    plans.find(
+      (plan) =>
+        plan.plan_date === today &&
+        plan.status !== "done" &&
+        plan.status !== "skipped" &&
+        !NOT_PLAYABLE.test(plan.session_type ?? ""),
+    ) ?? null
+  );
+}
+
+/** สัปดาห์ที่เท่าไหร่ของบล็อก (เริ่มที่ 1, ตัดสัปดาห์วันจันทร์) — null เมื่ออยู่นอกบล็อก */
+export function blockWeek(today: string, start: string, end: string): number | null {
+  if (today < start || today > end) return null;
+  const monday = weekDates(start)[0];
+  let week = 1;
+  while (addDays(monday, week * 7) <= today) week += 1;
+  return week;
+}
+
 export type StrengthAdherenceCheck = {
   needsDownsize: boolean;
   adherencePct: number | null;

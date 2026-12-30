@@ -726,10 +726,15 @@ button.subtab-item.active svg {
   gap: 6px;
 }
 
-.kb-day.today {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 6px;
-  border-radius: 8px;
+/* แผนเวทที่ต้องเล่นวันนี้ — ใส่เฉพาะวันที่มีแผน */
+.panel.kb-today {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.kb-week-now td {
+  background: var(--color-primary-soft);
+  font-weight: 700;
 }
 
 .kb-day-row {
